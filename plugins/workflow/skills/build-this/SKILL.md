@@ -11,7 +11,7 @@ You own the build: the plan's goal, built and proven. The user agreed to the pla
 
 Use the first that exists: the plan agreed earlier in this conversation; a plan file (the argument, an attachment, `plans/plan-*.md`); tickets or issues (a tickets folder, named issues, `milestone "<name>"`: read [tickets.md](tickets.md) first); a plan the user wrote. With no plan, build a small clear request as one milestone, and for a big or ambiguous one offer /plan-this in one line and follow the answer.
 
-- **Resume.** Ticked milestones and a `## Build log` mean an earlier run got that far: read the log and start at the first unfinished milestone.
+- **Resume.** Ticked milestones and a `## Build log` mean an earlier run got that far: read the log and start at the first unfinished milestone. An unticked plan file can be an old copy, because an earlier run may have worked on its own branch: in a git repository, after `git fetch`, find the newest commit that touched it (`git log --all -1 --format=%h -- <plan>`, then `git branch -a --contains <hash>`) and continue on that branch.
 - **Base.** In a git repository note `git rev-parse HEAD` before the first change; reviews and the report measure from it.
 - **A file to live in.** When the plan exists only in this conversation and the build may outlast one context, save it to `plans/plan-<short-topic>.md` first.
 
