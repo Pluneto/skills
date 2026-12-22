@@ -13,27 +13,31 @@ One command for the first run, a new model, new tasks and an interrupted run: it
 
 ## 1. See what is missing
 
-Without `benchmark/tasks/`, say that `/benchmark:setup` comes first and stop. Run `bench plan --json`.
+Without `benchmark/tasks/`, say that `/benchmark:setup` comes first and stop. Run `bench plan --json`, with the model and effort when the user named one.
 
 - `attempts` is 0: go to step 4, and say nothing was missing.
 - `commits_since_setup` is 30 or more: mention in one line that `/benchmark:setup` can refresh the tasks. Carry on.
 - `unavailable` names a model: say so.
 
-A model and effort given as arguments skip this plan: that one setup runs on every task it lacks.
+Done when you know what would run and what it would cost.
 
 ## 2. Agree on the limit
 
-Say what will run and why (first run, new model, new tasks, or the rest of an interrupted run), with the estimate. Ask one question: the limit, recommending the all-stages estimate rounded up to the next $10. A limit the user gave with the command is that answer.
+Say what will run and why (first run, new model, new tasks, or the rest of an interrupted run), with the estimate. Ask one question: the limit, recommending `all_stages_usd` rounded up to the next $10. A limit the user gave with the command is that answer. Name `hooks_outside_sandbox` when there are any.
 
 Then run `bench run [model effort] --limit <limit>` in the background.
+
+Done when it runs, or the user said no.
 
 ## 3. While it runs
 
 It prints a line per attempt and an answer after each stage. Pass on the stage 1 answer when it appears, marked as a first impression. Between those, stay quiet and leave the machine alone: other heavy work slows the attempts and spoils the times.
 
-- **Exit 3** is a pause: the usage limit, the spending limit or paid credits. Everything is saved. Say which, when it can continue, and that `/benchmark:run` picks up from there.
-- **Stopped from outside** (Claude Code ends a background command after about two hours, or the computer slept): start the same command again without asking, with `--limit` set to what the stopped run left over. Its last line says how much it used.
+- **Exit 3** is a pause: the usage limit, the spending limit or paid credits. Everything is saved. Say which, and when it can continue: after a usage limit with `bench run --continue`, after a spending limit with a new limit from the user.
+- **Stopped from outside** (Claude Code ends a background command after about two hours, or the computer slept): run `bench run --continue` in the background without asking. It goes on with what is left of the approved limit.
 - **Exit 1** is a problem: show its line and fix what is yours to fix.
+
+Done when it printed `done`, or paused.
 
 ## 4. Report
 
@@ -44,6 +48,8 @@ Run `bench report`. Tell the user, in this order:
 3. The table, and the best setup per kind of work where it differs.
 4. Each note that changes how far to trust the result.
 
-**After the first full run,** show three of the judge's verdicts from `benchmark/.raw/*/judge.json`, at least one of them "not met", each with the requirement, the relevant lines of the attempt's `diff.patch` and the judge's reason. Ask whether the user agrees. For each no, retire that task and tell the user `/benchmark:setup` will replace it.
+**After the first full run,** show three of the judge's verdicts from `benchmark/.raw/*/judge.json`, at least one of them "not met", each with the requirement, the relevant lines of the attempt's `diff.patch` and the judge's reason. Ask whether the user agrees. For each no, offer to retire that task, which `/benchmark:setup` then replaces.
 
 **Then offer** to put the result into the project's CLAUDE.md, so agents that pick models for sub-agents follow it. On a yes run `bench report --claude-md`. Instructions the user pinned or wrote elsewhere that name models win over that block: say so when you know of any.
+
+Done when the report is given and the offer is answered.

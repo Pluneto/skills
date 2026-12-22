@@ -13,7 +13,7 @@ Turn the project's real work into six tasks that are proven fair, get one approv
 
 ## 1. Check the machine
 
-Run `bench check`. It makes one small Haiku call that tries to get past the sandbox. When it fails, show its one-line fix and stop. Tell the user in one line that proving the tasks costs a little, at most $5 at list price. When it says paid usage credits are POSSIBLE, ask before going on.
+Run `bench check`. It makes one small Haiku call that tries to get past the sandbox. When it fails, show its one-line fix and stop. Tell the user in one line that setting up costs a little, at most $5 at list price. When it says paid usage credits are POSSIBLE, ask before going on, and again on the approval screen.
 
 Done when it printed `ok`.
 
@@ -44,7 +44,7 @@ Run `bench draft <id> <commit> --hidden <test files from that commit>`, then fil
 - **`regression`**: existing tests that pass before and after the change, as the smallest set that covers the area, under a minute. Join independent parts with `&&`. Empty only when the project has none.
 - **`requirements`**: four to eight, each a separate thing that can be missed. `{"id", "text", "check"}` when a command can decide it: exit 0 means met, and it may run the hidden files. `{"id", "text"}` when only reading can: the judge decides from the diffs. Prefer commands. Each is false on the untouched code; behaviour that already worked belongs in `regression`. Leave out taste the prompt never asked for.
 
-Tools installed under the home folder (nvm, pyenv, cargo) are invisible inside the walls until their folder is listed in `readable` in `benchmark/config.json`.
+Tools installed under the home folder (nvm, pyenv, cargo) are invisible inside the walls until their folder is listed in `readable` in `benchmark/config.json`; `bench validate` names the tool when that is why a command failed.
 
 **Too little history** (fewer than six usable commits): make up the rest from the README, the plans and the code. Ask the user for one line about the work only when those don't show it. Per task: `git worktree add --detach ~/.cache/pluneto-benchmark/made-up HEAD`, build the solution with its tests there, commit it with `git -c user.name=benchmark -c user.email=benchmark@localhost commit`, run `bench draft <id> <that commit> --hidden <its tests>` from the project, set `"made_up": true`, then `git worktree remove --force` that folder. In a refresh, retire made-up tasks first.
 
@@ -65,12 +65,18 @@ Run `bench plan`. Then show, in this order and nothing more:
 
 - the tasks, one line each: kind, title, number of requirements, "made up" where it is;
 - what will run first, and the estimate for stage 1 and for all stages;
-- the limit you suggest: the all-stages estimate rounded up to the next $10. Say it is list price, so on a subscription it uses up the plan's limits, not money;
-- project hooks that will run outside the sandbox, when `bench check` named any;
+- what checking and proving cost so far;
+- the limit you suggest: the all-stages estimate rounded up to the next $10. Say it is list price: on a subscription without paid credits it uses up the plan's limits, not money;
+- when `bench check` said paid credits are possible: that the run stops before using them unless the user allows them here;
+- project hooks that will run outside the sandbox, when `bench plan` named any;
 - when the repository is public (`gh repo view --json visibility`), that committing `benchmark/` publishes the tasks.
 
 Ask one question: start with this limit, start with only stage 1, change something, or don't start. On a change, do it, prove again and ask again. On a no, keep the draft and stop.
 
+Done when the user has answered with a start or a no.
+
 ## 6. Start
 
 Run `bench run --limit <the approved limit>` in the background (add `--stage 1` when that was chosen), and `--allow-credits` only when the user said yes to paid credits. Then follow [the run skill](../run/SKILL.md) from its step 3.
+
+Done when that skill's report is given.

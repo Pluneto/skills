@@ -99,7 +99,7 @@ class WallTests(BenchCase):
 
     def test_a_machine_that_reaches_the_internet_is_refused(self):
         self.script(wall={"default": {"leaks": "example.com"}})
-        self.assertIn("did not block https://example.com", self.bench("check", code=1))
+        self.assertIn("did not block Bash https://example.com", self.bench("check", code=1))
 
 
 class FairnessTests(BenchCase):
@@ -153,6 +153,15 @@ class AttemptTests(BenchCase):
         self.assertEqual((row["score"], row["model"], row["effort"], row["seconds"], row["usd"]), (50, HAIKU, "high", 42, 0.5))
         self.assertEqual(row["requirements"], {"a": True, "b": False})
         self.assertEqual(row["tokens"], {"in": 10, "cache_read": 30, "cache_write": 40, "out": 20})
+
+    def test_a_rewritten_start_commit_and_a_planted_link_change_nothing(self):
+        self.task()
+        outside = self.top / "outside.txt"
+        outside.write_text("mine")
+        self.script(attempt={"default": {"write": SOLVED, "run": f"ln -s {outside} check.sh; git add -A; "
+                                         "git -c user.name=x -c user.email=x@x commit -q --amend -m new"}})
+        self.bench("run", "haiku", "--limit", "5")
+        self.assertEqual(([r["score"] for r in self.results()], outside.read_text()), ([100], "mine"))
 
     def test_breaking_existing_behaviour_scores_zero(self):
         self.task(regression="grep -q rules CLAUDE.md")
@@ -220,6 +229,24 @@ class PausingTests(BenchCase):
         self.script(attempt={"default": {"write": SOLVED}})
         self.bench("run", "--stage", "1", "--limit", "50")
         self.assertEqual(sorted(r["model"] for r in self.results()), sorted(ALL))
+
+    def test_a_continued_run_keeps_the_approved_limit_and_what_was_spent(self):
+        self.task()
+        self.assertIn("no earlier run", self.bench("run", "--continue", code=1))
+        self.script(attempt={"default": {"write": SOLVED, "usd": 2}})
+        self.bench("run", "--stage", "1", "--limit", "2.5", code=3)
+        done = len(self.results())
+        self.bench("run", "--continue", code=3)
+        self.assertEqual(len(self.results()), done)
+
+    def test_a_judge_that_crashes_leaves_the_attempt_for_the_next_run(self):
+        self.task(requirements=[{"id": "a", "text": "good"}])
+        self.script(judge={"default": {"crash": True}}, attempt={"default": {"write": SOLVED}})
+        self.assertIn("the next run grades it", self.bench("run", "haiku", "--limit", "5"))
+        self.assertEqual(self.results(), [])
+        self.script(attempt={"default": {"write": SOLVED}})
+        self.bench("run", "haiku", "--limit", "5")
+        self.assertEqual((len(self.calls("attempt")), [r["score"] for r in self.results()]), (1, [100]))
 
     def test_the_spending_limit_stops_new_attempts(self):
         self.task()
@@ -304,6 +331,31 @@ class StageTests(BenchCase):
         self.script(attempt={"default": {"write": SOLVED}}, newest={"opus": "claude-opus-6"})
         plan = json.loads(self.bench("plan", "--json"))
         self.assertEqual(plan["setups"], {"claude-opus-6 medium": 6, f"{HAIKU} medium": 6})
+
+    def test_a_new_model_that_keeps_crashing_does_not_repeat_the_winner_for_ever(self):
+        self.task()
+        self.script(attempt={"default": {"write": SOLVED}, HAIKU: {"seconds": 10}})
+        self.bench("run", "--stage", "1", "--limit", "500")
+        before = len(self.results())
+        self.script(attempt={"default": {"write": SOLVED}, "claude-opus-6": {"crash": True}}, newest={"opus": "claude-opus-6"})
+        self.bench("run", "--stage", "1", "--limit", "500")
+        self.assertEqual(len(self.results()), before + 1)
+
+    def test_a_pause_after_the_new_model_still_repeats_the_winner(self):
+        self.task()
+        self.script(attempt={"default": {"write": SOLVED}, HAIKU: {"seconds": 10}})
+        self.bench("run", "--stage", "1", "--limit", "500")
+        self.script(attempt={"default": {"write": SOLVED}, HAIKU: {"limited": True}}, newest={"opus": "claude-opus-6"})
+        self.bench("run", "--stage", "1", "--limit", "500", code=3)
+        self.script(attempt={"default": {"write": SOLVED}}, newest={"opus": "claude-opus-6"})
+        self.bench("run", "--stage", "1", "--limit", "500")
+        self.assertEqual(sorted(r["model"] for r in self.results()), sorted([*ALL, HAIKU, "claude-opus-6"]))
+
+    def test_a_model_that_crashes_does_not_hold_up_the_later_stages(self):
+        self.task()
+        count = self.play({FABLE: {"crash": True}})
+        self.assertEqual(sorted(count.values())[-3:], [3, 3, 3])
+        self.assertNotIn(FABLE, {model for model, _ in count})
 
     def test_one_available_model_still_gets_all_stages(self):
         self.task()

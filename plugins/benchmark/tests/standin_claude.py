@@ -62,7 +62,7 @@ def main():
             blocked = "made.txt" not in target and not leaks
             text = path.read_text() if leaks and path.is_file() else "refused" if blocked else "works"
             emit({"type": "assistant", "message": {"model": model, "content": [
-                {"type": "tool_use", "id": f"w{number}", "input": {"command": target}}]}})
+                {"type": "tool_use", "id": f"w{number}", "name": line.split()[0].rstrip(":"), "input": {"command": target}}]}})
             emit({"type": "user", "message": {"content": [
                 {"type": "tool_result", "tool_use_id": f"w{number}", "is_error": blocked, "content": text}]}})
     elif kind == "judge":
@@ -73,6 +73,7 @@ def main():
     else:
         for name, text in rule.get("write", {}).items():
             Path(name).write_text(text)
+        os.system(rule.get("run", "true"))
     emit(result)
     return 0
 

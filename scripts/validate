@@ -34,12 +34,12 @@ VENDORED = {"tdd", "diagnosing-bugs", "review-changes", "pr", "prototype", "code
             "improve-codebase-architecture", "domain-modeling", "wayfinder", "to-tickets",
             "to-questionnaire", "wizard", "writing-for-agents", "handoff", "which-skill",
             "setup-pluneto-skills"}
-# Plugins whose skills the host-neutral router leaves out.
 BENCH_TESTS = ROOT / "plugins" / "benchmark" / "tests" / "test_bench.py"
 UNIT_TESTS = {f"{plugin} {folder}": ["-m", "unittest", "discover", "-s", str(ROOT / "plugins" / plugin / folder)]
               for plugin, folder in (("t3code", "hooks"), ("t3code", "evals"), ("pin", "hooks"))}
 UNIT_TESTS |= {f"benchmark {name}": [str(BENCH_TESTS), name]
                for name in re.findall(r"^class (\w+Tests)\(", BENCH_TESTS.read_text(encoding="utf-8"), re.M)}
+# Plugins whose skills the host-neutral router leaves out.
 UNROUTED = {"t3code", "experimental"}
 ROUTER = ROOT / "plugins" / "workflow" / "skills" / "which-skill" / "SKILL.md"
 # Files copied into several skills (no symlinks allowed): each group must stay identical.
