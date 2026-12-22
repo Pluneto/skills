@@ -50,6 +50,11 @@ A **flow** is a path through the skills. Most work travels the **main flow**; **
 - **skill-updater**: change or fix an existing skill and deliver it the right way (commit and push for a marketplace clone).
 - **`/skill-ozempic`**: slim a bloated skill, cut by cut, with you approving each.
 
+## Choosing a model (benchmark)
+
+- **`/benchmark:setup`**: once per project, and again when its work changes. Drafts six tasks from the project's own history, proves they are fair, asks for one approval and starts.
+- **`/benchmark:run`**: a new model came out, tasks were added or a run was interrupted. Runs only what is missing and ranks models and effort levels by quality, then speed, then tokens. It can write the result into CLAUDE.md for agents that pick sub-agent models.
+
 ## Phase boundaries
 
 At the boundary between two phases (planning → building, building → review) choose: continue, `/clear`, `/handoff`, a subagent, or `/compact`, in that order of preference. Read [PHASE-BOUNDARIES.md](PHASE-BOUNDARIES.md) for the ordered questions. Within one long build, build-this can keep context small by giving each milestone a fresh sub-agent; it also offers a handoff file at each check-in.

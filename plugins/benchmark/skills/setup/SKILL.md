@@ -1,0 +1,80 @@
+---
+name: setup
+description: Build or refresh a benchmark of Claude models on this project's own tasks, then start it.
+argument-hint: "optional: what kind of work matters most"
+disable-model-invocation: true
+---
+
+# Set up the benchmark
+
+Turn the project's real work into six tasks that are proven fair, get one approval, and start the run. Do everything up to the approval without questions; the user's time is that one screen.
+
+`bench` below is `python3 <this skill's base directory>/../../scripts/bench.py`, run from the project's root. It owns the walls, the proof, the running and the scoring: never do those by hand, and never edit `benchmark/results.jsonl` or `benchmark/proof.json`.
+
+## 1. Check the machine
+
+Run `bench check`. It makes one small Haiku call that tries to get past the sandbox. When it fails, show its one-line fix and stop. Tell the user in one line that proving the tasks costs a little, at most $5 at list price. When it says paid usage credits are POSSIBLE, ask before going on.
+
+Done when it printed `ok`.
+
+## 2. Find the kinds of work
+
+**A refresh** (`benchmark/tasks/` holds active tasks): read them first. The aim is to add tasks for kinds of work that appeared since `setup_commit` in `benchmark/config.json` and retire tasks for work that stopped. Keep every other task.
+
+Read the last 100 or so commits (`git log --no-merges --stat`) and the user's own requests in this project's Claude sessions, for what they ask for most:
+
+```
+cat ~/.claude/projects/"$(git rev-parse --show-toplevel | sed 's/[^A-Za-z0-9]/-/g')"/*.jsonl | jq -r 'select(.type=="user" and (.message.content|type)=="string" and (.isMeta|not)) | .message.content' | grep -v '^\s*<' | cut -c1-300
+```
+
+Requests show what matters; commits supply the tasks. Session text can hold private details: nothing from it is copied into a task.
+
+Done when you can name two or three kinds of work, each with a share of recent commits, in words the user would use ("PowerShell checks", not "scripts").
+
+## 3. Draft the tasks
+
+Six active tasks in all, at least two per kind. For each, pick a commit that:
+
+- does one thing a prompt can describe without the conversation around it;
+- changed roughly 20 to 400 lines, with at least half of the six touching two or more files besides tests and changelogs;
+- is recent, so a model is less likely to have seen it;
+- works without the internet once its dependencies are installed.
+
+Run `bench draft <id> <commit> --hidden <test files from that commit>`, then fill in `benchmark/tasks/<id>/task.json`:
+
+- **`title`**, **`kind`**: the same words for every task of that kind.
+- **`prompt`**: what a user would ask, in fresh words. It states every behaviour, name and file a requirement checks, and never says how the real commit did it.
+- **`setup`**: the command that installs dependencies, or empty. It runs with internet access; everything after it runs without.
+- **`regression`**: existing tests that pass before and after the change, as the smallest set that covers the area, under a minute. Join independent parts with `&&`. Empty only when the project has none.
+- **`requirements`**: four to eight, each a separate thing that can be missed. `{"id", "text", "check"}` when a command can decide it: exit 0 means met, and it may run the hidden files. `{"id", "text"}` when only reading can: the judge decides from the diffs. Prefer commands. Each is false on the untouched code; behaviour that already worked belongs in `regression`. Leave out taste the prompt never asked for.
+
+Tools installed under the home folder (nvm, pyenv, cargo) are invisible inside the walls until their folder is listed in `readable` in `benchmark/config.json`.
+
+**Too little history** (fewer than six usable commits): make up the rest from the README, the plans and the code. Ask the user for one line about the work only when those don't show it. Per task: `git worktree add --detach ~/.cache/pluneto-benchmark/made-up HEAD`, build and commit the solution with its tests there, run `bench draft <id> <that commit> --hidden <its tests>` from the project, set `"made_up": true`, then `git worktree remove --force` that folder. In a refresh, retire made-up tasks first.
+
+**Retiring:** set `"status": "retired"`. An active task that has results is never edited: retire it and draft a new id.
+
+Done when six tasks are active and each field above is filled.
+
+## 4. Prove them
+
+1. Give a fresh sub-agent (a small model reads well enough) only the prompts and requirement texts, and ask for each requirement: could someone who read only this prompt know it is wanted? Does the prompt give away the solution? Fix the prompt, or drop the requirement.
+2. Run `bench validate`. It runs each task's requirements on the untouched code, where all must fail, and twice on the real solution, where all must pass. Fix what it reports or swap the commit. Loosen a check only when it was wrong, never to make a task pass.
+
+Done when `bench validate` says every task is proven.
+
+## 5. One approval
+
+Run `bench plan`. Then show, in this order and nothing more:
+
+- the tasks, one line each: kind, title, number of requirements, "made up" where it is;
+- what will run first, and the estimate for stage 1 and for all stages;
+- the limit you suggest: the all-stages estimate rounded up to the next $10. Say it is list price, so on a subscription it uses up the plan's limits, not money;
+- project hooks that will run outside the sandbox, when `bench check` named any;
+- when the repository is public (`gh repo view --json visibility`), that committing `benchmark/` publishes the tasks.
+
+Ask one question: start with this limit, start with only stage 1, change something, or don't start. On a change, do it, prove again and ask again. On a no, keep the draft and stop.
+
+## 6. Start
+
+Run `bench run --limit <the approved limit>` in the background (add `--stage 1` when that was chosen), and `--allow-credits` only when the user said yes to paid credits. Then follow [the run skill](../run/SKILL.md) from its step 3.

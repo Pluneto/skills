@@ -1,0 +1,48 @@
+---
+name: run
+description: Run what the benchmark is missing (a new model, new tasks, an interrupted run) and show which model and effort level is best here.
+argument-hint: "optional: a model and an effort level, such as opus xhigh"
+disable-model-invocation: true
+---
+
+# Run the benchmark
+
+One command for the first run, a new model, new tasks and an interrupted run: it works out what is missing from the saved results and runs only that.
+
+`bench` below is `python3 <this skill's base directory>/../../scripts/bench.py`, run from the project's root. Report its numbers as it prints them; never score, rank or edit results yourself.
+
+## 1. See what is missing
+
+Without `benchmark/tasks/`, say that `/benchmark:setup` comes first and stop. Run `bench plan --json`.
+
+- `attempts` is 0: go to step 4, and say nothing was missing.
+- `commits_since_setup` is 30 or more: mention in one line that `/benchmark:setup` can refresh the tasks. Carry on.
+- `unavailable` names a model: say so.
+
+A model and effort given as arguments skip this plan: that one setup runs on every task it lacks.
+
+## 2. Agree on the limit
+
+Say what will run and why (first run, new model, new tasks, or the rest of an interrupted run), with the estimate. Ask one question: the limit, recommending the all-stages estimate rounded up to the next $10. A limit the user gave with the command is that answer.
+
+Then run `bench run [model effort] --limit <limit>` in the background.
+
+## 3. While it runs
+
+It prints a line per attempt and an answer after each stage. Pass on the stage 1 answer when it appears, marked as a first impression. Between those, stay quiet and leave the machine alone: other heavy work slows the attempts and spoils the times.
+
+- **Exit 3** is a pause: the usage limit, the spending limit or paid credits. Everything is saved. Say which, when it can continue, and that `/benchmark:run` picks up from there.
+- **Exit 1** is a problem: show its line and fix what is yours to fix.
+
+## 4. Report
+
+Run `bench report`. Tell the user, in this order:
+
+1. The winner in one sentence, with its points, time and price per task, and "not certain" when the report says so.
+2. The highest-quality setup, when it is another one, and what it costs in time.
+3. The table, and the best setup per kind of work where it differs.
+4. Each note that changes how far to trust the result.
+
+**After the first full run,** show three of the judge's verdicts from `benchmark/.raw/*/judge.json`, at least one of them "not met", each with the requirement, the relevant lines of the attempt's `diff.patch` and the judge's reason. Ask whether the user agrees. For each no, retire that task and tell the user `/benchmark:setup` will replace it.
+
+**Then offer** to put the result into the project's CLAUDE.md, so agents that pick models for sub-agents follow it. On a yes run `bench report --claude-md`. Instructions the user pinned or wrote elsewhere that name models win over that block: say so when you know of any.
