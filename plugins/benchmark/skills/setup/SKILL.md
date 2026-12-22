@@ -13,7 +13,7 @@ Turn the project's real work into six tasks that are proven fair, get one approv
 
 ## 1. Check the machine
 
-Run `bench check`. It makes one small Haiku call that tries to get past the sandbox. When it fails, show its one-line fix and stop. Tell the user in one line that setting up costs a little, at most $5 at list price. When it says paid usage credits are POSSIBLE, ask before going on (a yes is `bench check --allow-credits`), and again on the approval screen.
+Run `bench check`. It makes one small Haiku call that tries to get past the sandbox. When it fails, show its one-line fix and stop. Tell the user in one line that setting up costs a little, at most $5 at list price. When it says paid usage credits are POSSIBLE, or pauses because they are already in use, ask before going on (a yes is `bench check --allow-credits`), and again on the approval screen.
 
 Done when it printed `ok`.
 

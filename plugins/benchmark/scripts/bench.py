@@ -95,7 +95,7 @@ class Paused(Exception):
     pass
 
 
-class LimitReached(Paused):
+class NeedsApproval(Paused):
     pass
 
 
@@ -504,7 +504,7 @@ def work_flags(project):
 
 def stop_if_paid(project, reply):
     if reply.uses_credits and not project.book.get("credits"):
-        raise Paused("this run started using paid usage credits, which you have not allowed")
+        raise NeedsApproval("this run started using paid usage credits, which you have not allowed")
 
 
 def stop_if_limited(project, reply):
@@ -1064,6 +1064,8 @@ def command_plan(project, args):
     project.create()
     last = read_json(project.raw / "run.json") or {}
     project.open_book("proving")
+    if last.get("unfinished") and last.get("credits"):
+        project.book["credits"] = True
     models, gone, _ = find_models(project, setup[:1] or project.config["models"])
     if not models:
         raise Problem(f"no model is available, so nothing can run: {'; '.join(gone)}")
@@ -1126,7 +1128,7 @@ class Runner:
         problem = ""
         for turn in (1, 2):
             if turn == 2 and project.spent + expected([], model, effort)[0] > self.limit:
-                raise LimitReached(f"spending limit of ${self.limit:.2f} reached, ${project.spent:.2f} used")
+                raise NeedsApproval(f"spending limit of ${self.limit:.2f} reached, ${project.spent:.2f} used")
             name = f"{task_id}.{model}.{effort}.{secrets.token_hex(4)}"
             raw, folder = project.raw / name, project.cache / "work" / name
             ready = prepared(project, task)
@@ -1211,7 +1213,7 @@ class Runner:
                     held = self.project.spent + sum(running.values())
                     if held + cost > self.limit:
                         if not running:
-                            stop = LimitReached(f"spending limit of ${self.limit:.2f} reached, ${self.project.spent:.2f} used")
+                            stop = NeedsApproval(f"spending limit of ${self.limit:.2f} reached, ${self.project.spent:.2f} used")
                         break
                     jobs.pop(0)
                     running[pool.submit(call)] = cost
@@ -1283,7 +1285,7 @@ def command_run(project, args):
             say(f"left out: {name}")
         if not models:
             raise Problem("none of the models is available, so no ranking is possible")
-        project.book["models"] = models
+        project.book.setdefault("models", models)
         redo = runner.regrades()
         if redo:
             say(f"grading {len(redo)} saved attempts again")
@@ -1324,7 +1326,7 @@ def command_run(project, args):
                     say(f"after stage {stage}: {headline(summary)}")
     except Paused as reason:
         pause = reason
-        project.book["unfinished"] = not isinstance(reason, LimitReached)
+        project.book["unfinished"] = not isinstance(reason, NeedsApproval)
         project.pay(0.0)
     finally:
         history = read_json(project.raw / "batches.json") or []
@@ -1332,13 +1334,14 @@ def command_run(project, args):
                         "broken": [f"{m} {e} on {i}: {why}" for (m, e, i), why in runner.broken.items()]})
         write_json(project.raw / "batches.json", history)
         write_report(project, build_report(project, tasks))
+        if not pause and not sys.exc_info()[0]:
+            project.book["unfinished"] = False
+            project.pay(0.0)
         gate.close()
         say(f"used ${project.spent:.2f} of the ${limit:.2f} limit, list price")
     if pause:
         say(f"paused: {pause}. Everything so far is saved; run it again to continue")
         return EXIT_PAUSED
-    project.book["unfinished"] = False
-    project.pay(0.0)
     say("done")
     return command_report(project, argparse.Namespace(json=False, claude_md=False))
 

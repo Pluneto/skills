@@ -261,6 +261,7 @@ class PausingTests(BenchCase):
         self.task()
         self.script(attempt={"default": {"write": SOLVED, "credits": True}})
         self.assertIn("paid usage credits", self.bench("run", "haiku", "--limit", "5", code=3))
+        self.assertEqual(json.loads(self.bench("plan", "--json"))["unfinished_left_usd"], 0)
         self.bench("run", "haiku", "--limit", "5", "--allow-credits")
         self.assertEqual(len(self.results()), 1)
 
