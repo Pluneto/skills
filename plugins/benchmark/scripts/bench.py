@@ -430,6 +430,14 @@ class Reply:
         return self.result.get("total_cost_usd")
 
     @property
+    def seconds(self):
+        said = [e["timestamp"] for e in self.events if e.get("timestamp") and e.get("type") in ("user", "assistant")]
+        answers = [e["timestamp"] for e in self.events if e.get("timestamp") and e.get("type") == "assistant"]
+        moments = [datetime.fromisoformat(t.replace("Z", "+00:00")) for t in (said[:1] + answers[-1:])]
+        span = (moments[-1] - moments[0]).total_seconds() if moments else 0
+        return max(span, (self.result.get("duration_ms") or 0) / 1000)
+
+    @property
     def text(self):
         return str(self.result.get("result") or "") or self.stderr.strip()
 
@@ -1152,7 +1160,7 @@ class Runner:
                     problem = f"another model answered: {', '.join(sorted(reply.spoke - {model}))}"
                     continue
                 (raw / "diff.patch").write_bytes(attempt_diff(ready, folder))
-                seconds = project.config["minutes"] * 60 if reply.timed_out else (reply.result.get("duration_ms") or 0) / 1000
+                seconds = project.config["minutes"] * 60 if reply.timed_out else reply.seconds
                 meta = {"v": SCHEMA, "attempt": name, "batch": self.batch, "task": task_id, "task_hash": task.hash,
                         "model": model, "effort": effort, "outcome": outcome, "seconds": round(seconds, 1),
                         "tokens": reply.tokens, "usd": reply.usd, "cli": reply.start.get("claude_code_version"), "at": now()}

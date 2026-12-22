@@ -154,6 +154,12 @@ class AttemptTests(BenchCase):
         self.assertEqual(row["requirements"], {"a": True, "b": False})
         self.assertEqual(row["tokens"], {"in": 10, "cache_read": 30, "cache_write": 40, "out": 20})
 
+    def test_the_time_covers_an_answer_given_in_several_steps(self):
+        self.task()
+        self.script(attempt={"default": {"write": SOLVED, "seconds": 5, "span": 1500}})
+        self.bench("run", "haiku", "--limit", "5")
+        self.assertEqual([r["seconds"] for r in self.results()], [1500])
+
     def test_a_rewritten_start_commit_and_a_planted_link_change_nothing(self):
         self.task()
         outside = self.top / "outside.txt"

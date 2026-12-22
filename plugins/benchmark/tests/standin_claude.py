@@ -48,6 +48,9 @@ def main():
         return 1
     emit({"type": "assistant", "parent_tool_use_id": None, "message": {"model": rule.get("speaks_as", model), "content": [
         {"type": "tool_use", "id": "t1", "input": {"command": "echo"}}]}})
+    if "span" in rule:
+        for moment in (0, rule["span"]):
+            emit({"type": "assistant", "timestamp": f"2026-01-01T00:{moment // 60:02}:{moment % 60:02}.000Z", "message": {"model": model}})
     result = {"type": "result", "subtype": "success", "is_error": False, "result": "done",
               "duration_ms": rule.get("seconds", 100) * 1000, "total_cost_usd": rule.get("usd", 0.01),
               "modelUsage": {model: {"inputTokens": 10, "outputTokens": 20, "cacheReadInputTokens": 30, "cacheCreationInputTokens": 40}}}
