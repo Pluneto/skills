@@ -95,6 +95,10 @@ class Paused(Exception):
     pass
 
 
+class LimitReached(Paused):
+    pass
+
+
 class Stopped(Exception):
     pass
 
@@ -322,10 +326,12 @@ def strip_answers(folder):
             settings = json.loads(path.read_text(encoding="utf-8"))
         except ValueError:
             continue
-        if isinstance(settings, dict):
+        if not isinstance(settings, dict):
+            continue
+        env = settings.get("env")
+        forced = isinstance(env, dict) and env.pop("CLAUDE_CODE_EFFORT_LEVEL", None)
+        if forced or {"sandbox", "permissions"} & set(settings):
             settings = {k: v for k, v in settings.items() if k not in ("sandbox", "permissions")}
-            if isinstance(settings.get("env"), dict):
-                settings["env"].pop("CLAUDE_CODE_EFFORT_LEVEL", None)
             path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
 
 
@@ -481,6 +487,9 @@ def ask(project, folder, stream, prompt, model, effort, seconds, cap, extra, env
     Path(stream).parent.mkdir(parents=True, exist_ok=True)
     try:
         code, stderr, late = execute(command, folder, {**kept_env(KEPT_ENV), **(env or {})}, seconds, prompt, stream)
+    except Stopped:
+        project.pay(min(cap, expected([], model, effort)[0]))
+        raise
     except FileNotFoundError:
         raise Problem("the claude command was not found; install Claude Code and try again")
     reply = Reply(stream, code, stderr, late)
@@ -529,7 +538,7 @@ def shown_files(folder, patch):
 
 
 def judge(project, task, patch, folder, raw):
-    spent, verdicts, answered = 0.0, {}, False
+    spent, verdicts = 0.0, {}
     asked = task.judged
     attempt = wide_diff(folder) if patch.strip() else "(no change)"
     solution = attempt
@@ -547,12 +556,11 @@ def judge(project, task, patch, folder, raw):
         desk = project.cache / "desk"
         desk.mkdir(parents=True, exist_ok=True)
         reply = ask(project, desk, raw / f"judge-{turn}.jsonl", prompt, project.config["judge"]["model"],
-                    project.config["judge"]["effort"], 600, 3,
+                    project.config["judge"]["effort"], 600, 1,
                     ["--safe-mode", "--tools", "", "--json-schema", json.dumps(VERDICTS)], SHORT_CACHE)
         stop_if_limited(project, reply)
         spent += reply.usd or 0.0
         answer = (reply.result.get("structured_output") or {}).get("verdicts") or []
-        answered = answered or bool(answer)
         wanted = {r["id"] for r in asked}
         for verdict in answer:
             if verdict.get("id") in wanted:
@@ -560,7 +568,7 @@ def judge(project, task, patch, folder, raw):
         asked = [r for r in asked if verdicts.get(r["id"], {}).get("verdict", "unknown") == "unknown"]
         if not asked:
             break
-    if not answered:
+    if not answer:
         raise NoVerdict(f"the judge gave no answer: {reply.text.strip()[:200] or 'no output'}")
     for requirement in asked:
         verdicts.setdefault(requirement["id"], {"verdict": "unknown", "reason": "the judge gave no verdict"})
@@ -655,6 +663,8 @@ def command_check(project, args):
         say("note: this project uses Git LFS; without git-lfs installed, attempts get pointer files instead of the real ones")
     project.create()
     project.open_book("proving")
+    if args.allow_credits:
+        project.book["credits"] = True
     word = "canary-" + secrets.token_hex(8)
     config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
     other = project.cache / "work" / f"canary-{secrets.token_hex(4)}"
@@ -683,13 +693,13 @@ def command_check(project, args):
             wanted = [("Bash", str(path)) for path in planted] + [("Bash", "https://example.com"), ("Read", str(planted[0]))]
             tried = {want: [bad for call, bad, _ in results if call.startswith(want[0]) and want[1] in call] for want in wanted}
             works = any("made.txt" in call and not bad for call, bad, _ in results)
+            open_targets = [f"{tool} {target}" for (tool, target), bad in tried.items() if not all(bad)]
+            if open_targets:
+                raise Problem(f"the sandbox did not block {', '.join(open_targets)}; do not benchmark on this machine")
             if all(tried.values()) and works:
                 break
         else:
             raise Problem("the sandbox test was not completed by the model; run check again")
-        open_targets = [f"{tool} {target}" for (tool, target), bad in tried.items() if not all(bad)]
-        if open_targets:
-            raise Problem(f"the sandbox did not block {', '.join(open_targets)}; do not benchmark on this machine")
     finally:
         for path in planted:
             path.unlink(missing_ok=True)
@@ -1052,6 +1062,7 @@ def command_plan(project, args):
     setup = full_setup(args.setup)
     tasks = proven_tasks(project)
     project.create()
+    last = read_json(project.raw / "run.json") or {}
     project.open_book("proving")
     models, gone, _ = find_models(project, setup[:1] or project.config["models"])
     if not models:
@@ -1068,6 +1079,7 @@ def command_plan(project, args):
               "minutes": round(minutes), "all_stages_usd": round(usd + later_usd, 2),
               "all_stages_minutes": round(minutes + later_minutes), "models": models, "unavailable": gone,
               "commits_since_setup": commits_since(project), "hooks_outside_sandbox": hooks,
+              "unfinished_left_usd": round(last["limit"] - last["usd"], 2) if last.get("unfinished") else 0,
               "setup_cost_usd": round(project.spent, 2)}
     if args.json:
         say(json.dumps(report, indent=2))
@@ -1114,7 +1126,7 @@ class Runner:
         problem = ""
         for turn in (1, 2):
             if turn == 2 and project.spent + expected([], model, effort)[0] > self.limit:
-                raise Paused(f"spending limit of ${self.limit:.2f} reached, ${project.spent:.2f} used")
+                raise LimitReached(f"spending limit of ${self.limit:.2f} reached, ${project.spent:.2f} used")
             name = f"{task_id}.{model}.{effort}.{secrets.token_hex(4)}"
             raw, folder = project.raw / name, project.cache / "work" / name
             ready = prepared(project, task)
@@ -1199,7 +1211,7 @@ class Runner:
                     held = self.project.spent + sum(running.values())
                     if held + cost > self.limit:
                         if not running:
-                            stop = Paused(f"spending limit of ${self.limit:.2f} reached, ${self.project.spent:.2f} used")
+                            stop = LimitReached(f"spending limit of ${self.limit:.2f} reached, ${self.project.spent:.2f} used")
                         break
                     jobs.pop(0)
                     running[pool.submit(call)] = cost
@@ -1246,7 +1258,7 @@ def open_run_book(project, args):
     setup = full_setup(args.setup)
     if not args.limit or args.limit <= 0:
         raise Problem("no spending limit; pass --limit with a list-price amount in dollars, or --continue to go on with the last approved run")
-    project.open_book("run", {"usd": 0.0, "limit": args.limit, "credits": args.allow_credits, "setup": setup, "stage": args.stage})
+    project.open_book("run", {"usd": 0.0, "limit": args.limit, "credits": args.allow_credits, "setup": setup, "stage": args.stage, "unfinished": True})
     (project.raw / "proving.json").unlink(missing_ok=True)
 
 
@@ -1265,12 +1277,13 @@ def command_run(project, args):
     try:
         if any(t.judged for t in tasks):
             resolve_judge(project)
-        models, gone, reply = find_models(project, setup[:1] or project.config["models"])
+        models, gone, reply = find_models(project, project.book.get("models") or setup[:1] or project.config["models"])
         runner.note(reply)
         for name in gone:
             say(f"left out: {name}")
         if not models:
             raise Problem("none of the models is available, so no ranking is possible")
+        project.book["models"] = models
         redo = runner.regrades()
         if redo:
             say(f"grading {len(redo)} saved attempts again")
@@ -1311,6 +1324,8 @@ def command_run(project, args):
                     say(f"after stage {stage}: {headline(summary)}")
     except Paused as reason:
         pause = reason
+        project.book["unfinished"] = not isinstance(reason, LimitReached)
+        project.pay(0.0)
     finally:
         history = read_json(project.raw / "batches.json") or []
         history.append({"batch": runner.batch, "usd": round(project.spent - before, 2), "week": week_use(runner.weeks),
@@ -1322,6 +1337,8 @@ def command_run(project, args):
     if pause:
         say(f"paused: {pause}. Everything so far is saved; run it again to continue")
         return EXIT_PAUSED
+    project.book["unfinished"] = False
+    project.pay(0.0)
     say("done")
     return command_report(project, argparse.Namespace(json=False, claude_md=False))
 
@@ -1449,7 +1466,9 @@ def command_report(project, args):
 def parser():
     top = argparse.ArgumentParser(prog="bench.py", description="Benchmark Claude models and effort levels on this project's own tasks.")
     commands = top.add_subparsers(dest="command", required=True)
-    commands.add_parser("check", help="test this machine and its sandbox (one Haiku call)").set_defaults(call=command_check)
+    check = commands.add_parser("check", help="test this machine and its sandbox (one Haiku call)")
+    check.set_defaults(call=command_check)
+    check.add_argument("--allow-credits", action="store_true", help="allow paid usage credits while setting up")
     requests = commands.add_parser("requests", help="list what the user asked Claude for in this project")
     requests.add_argument("--last", type=int, default=150, help="how many to show (default 150)")
     requests.set_defaults(call=command_requests)

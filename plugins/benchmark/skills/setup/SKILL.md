@@ -13,7 +13,7 @@ Turn the project's real work into six tasks that are proven fair, get one approv
 
 ## 1. Check the machine
 
-Run `bench check`. It makes one small Haiku call that tries to get past the sandbox. When it fails, show its one-line fix and stop. Tell the user in one line that setting up costs a little, at most $5 at list price. When it says paid usage credits are POSSIBLE, ask before going on, and again on the approval screen.
+Run `bench check`. It makes one small Haiku call that tries to get past the sandbox. When it fails, show its one-line fix and stop. Tell the user in one line that setting up costs a little, at most $5 at list price. When it says paid usage credits are POSSIBLE, ask before going on (a yes is `bench check --allow-credits`), and again on the approval screen.
 
 Done when it printed `ok`.
 
@@ -67,7 +67,7 @@ Run `bench plan`. Then show, in this order and nothing more:
 - what will run first, and the estimate for stage 1 and for all stages;
 - what checking and proving cost so far;
 - the limit you suggest: the all-stages estimate rounded up to the next $10. Say it is list price: on a subscription without paid credits it uses up the plan's limits, not money;
-- when `bench check` said paid credits are possible: that the run stops before using them unless the user allows them here;
+- when `bench check` said paid credits are possible: that the run stops as soon as an answer shows it used them, unless the user allows them here;
 - project hooks that will run outside the sandbox, when `bench plan` named any;
 - when the repository is public (`gh repo view --json visibility`), that committing `benchmark/` publishes the tasks.
 

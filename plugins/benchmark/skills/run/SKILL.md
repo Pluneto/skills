@@ -15,6 +15,7 @@ One command for the first run, a new model, new tasks and an interrupted run: it
 
 Without `benchmark/tasks/`, say that `/benchmark:setup` comes first and stop. Run `bench plan --json`, with the model and effort when the user named one.
 
+- `unfinished_left_usd` is above 0: the last approved run was cut short with that much of its limit left. Unless the user asked for something else, run `bench run --continue` in the background without asking and go to step 3.
 - `attempts` is 0: go to step 4, and say nothing was missing.
 - `commits_since_setup` is 30 or more: mention in one line that `/benchmark:setup` can refresh the tasks. Carry on.
 - `unavailable` names a model: say so.

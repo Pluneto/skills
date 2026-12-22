@@ -226,8 +226,10 @@ class PausingTests(BenchCase):
         self.script(attempt={"default": {"write": SOLVED}, OPUS: {"limited": True}})
         self.assertIn("paused: usage limit reached", self.bench("run", "--stage", "1", "--limit", "50", code=3))
         self.assertNotIn(OPUS, {r["model"] for r in self.results()})
+        self.assertGreater(json.loads(self.bench("plan", "--json"))["unfinished_left_usd"], 49)
         self.script(attempt={"default": {"write": SOLVED}})
-        self.bench("run", "--stage", "1", "--limit", "50")
+        self.bench("run", "--continue")
+        self.assertEqual(json.loads(self.bench("plan", "--json"))["unfinished_left_usd"], 0)
         self.assertEqual(sorted(r["model"] for r in self.results()), sorted(ALL))
 
     def test_a_continued_run_keeps_the_approved_limit_and_what_was_spent(self):
@@ -236,6 +238,7 @@ class PausingTests(BenchCase):
         self.script(attempt={"default": {"write": SOLVED, "usd": 2}})
         self.bench("run", "--stage", "1", "--limit", "2.5", code=3)
         done = len(self.results())
+        self.assertEqual(json.loads(self.bench("plan", "--json"))["unfinished_left_usd"], 0)
         self.bench("run", "--continue", code=3)
         self.assertEqual(len(self.results()), done)
 
