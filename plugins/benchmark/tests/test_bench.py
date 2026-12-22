@@ -93,7 +93,7 @@ class WallTests(BenchCase):
         self.assertEqual([p for p in self.top.rglob("*canary*")], [])
 
     def test_a_machine_that_leaks_a_file_is_refused(self):
-        for place in ("/.claude/", "/benchmark/.raw/", "/work/canary-"):
+        for place in ("/.claude/", "/benchmark/.raw/", "/work/canary-", "/tmp/bench-canary-"):
             with self.subTest(place):
                 self.script(wall={"default": {"leaks": place}})
                 self.assertIn("let a run read a planted file", self.bench("check", code=1))
@@ -202,6 +202,11 @@ class AttemptTests(BenchCase):
         settings = json.loads(call["argv"][call["argv"].index("--settings") + 1])
         self.assertTrue(settings["sandbox"]["failIfUnavailable"])
         self.assertFalse(settings["sandbox"]["allowUnsandboxedCommands"])
+        self.assertEqual(settings["sandbox"]["filesystem"]["denyRead"], ["/tmp"])
+        self.assertIn("CLAUDE_CODE_TMPDIR", call["env"])
+        temps = [json.loads(c["argv"][c["argv"].index("--settings") + 1])["sandbox"]["filesystem"]["allowRead"][0]
+                 for c in self.calls("probe") + self.calls("attempt")]
+        self.assertEqual((len(set(temps)), [t for t in temps if Path(t).exists()]), (len(temps), []))
         base, = (self.home / ".cache/pluneto-benchmark").glob("repo-*/base/*")
         self.assertEqual((base / "CLAUDE.md").read_text(), "rules\n")
         self.assertEqual(json.loads((base / ".claude/settings.json").read_text()), {"model": "x"})

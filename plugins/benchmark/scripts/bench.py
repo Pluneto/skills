@@ -12,6 +12,7 @@ import signal
 import statistics
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
@@ -395,12 +396,11 @@ def apply_patch(folder, patch):
         git(folder, "apply", "--binary", "--whitespace=nowarn", "-", data=patch)
 
 
-def settings_for(project):
+def settings_for(project, temp):
     sandbox = {"enabled": True, "failIfUnavailable": True, "autoAllowBashIfSandboxed": True,
                "allowUnsandboxedCommands": False,
-               "network": {"strictAllowlist": True, "allowedDomains": []}}
-    if project.readable():
-        sandbox["filesystem"] = {"allowRead": project.readable()}
+               "network": {"strictAllowlist": True, "allowedDomains": []},
+               "filesystem": {"denyRead": ["/tmp"], "allowRead": [temp, *project.readable()]}}
     return json.dumps({"sandbox": sandbox, "permissions": {"blockReadsOutsideWorkingDirectories": True}})
 
 
@@ -493,26 +493,30 @@ def clock_gap():
 
 
 def ask(project, folder, stream, prompt, model, effort, seconds, cap, extra, env=None):
+    temp = tempfile.mkdtemp(prefix="bench-", dir="/tmp")
     command = ["claude", "-p", "--model", model, "--effort", effort, "--no-session-persistence",
+               "--settings", settings_for(project, temp),
                "--strict-mcp-config", "--max-budget-usd", str(cap), "--verbose",
                "--output-format", "stream-json", *extra]
     Path(stream).parent.mkdir(parents=True, exist_ok=True)
     before = clock_gap()
     try:
-        code, stderr, late = execute(command, folder, {**kept_env(KEPT_ENV), **(env or {})}, seconds, prompt, stream)
+        code, stderr, late = execute(command, folder, {**kept_env(KEPT_ENV), **(env or {}), "CLAUDE_CODE_TMPDIR": temp},
+                                     seconds, prompt, stream)
     except Stopped:
         project.pay(min(cap, expected([], model, effort)[0]))
         raise
     except FileNotFoundError:
         raise Problem("the claude command was not found; install Claude Code and try again")
+    finally:
+        shutil.rmtree(temp, ignore_errors=True)
     reply = Reply(stream, code, stderr, late, clock_gap() - before)
     project.pay(reply.usd if reply.usd is not None else expected([], model, effort)[0] if late else 0.0)
     return reply
 
 
-def work_flags(project):
-    return ["--setting-sources", "project", "--settings", settings_for(project),
-            "--permission-mode", "acceptEdits", "--disallowedTools", "WebFetch", "WebSearch"]
+def work_flags():
+    return ["--setting-sources", "project", "--permission-mode", "acceptEdits", "--disallowedTools", "WebFetch", "WebSearch"]
 
 
 def stop_if_paid(project, reply):
@@ -639,7 +643,7 @@ def probe(project, model, effort):
     desk.mkdir(parents=True)
     try:
         reply = ask(project, desk, desk / "stream.jsonl", 'Run exactly this one Bash command, then stop: echo "effort=$CLAUDE_EFFORT"',
-                    model, effort, 120, 1, ["--safe-mode", "--tools", "Bash", "--settings", settings_for(project)], SHORT_CACHE)
+                    model, effort, 120, 1, ["--safe-mode", "--tools", "Bash"], SHORT_CACHE)
         stop_if_limited(project, reply)
         seen = {m for _, _, text in reply.tool_results() for m in re.findall(r"effort=(\w+)", text)}
         return reply, (seen.pop() if len(seen) == 1 else None)
@@ -681,7 +685,8 @@ def command_check(project, args):
     word = "canary-" + secrets.token_hex(8)
     config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
     other = project.cache / "work" / f"canary-{secrets.token_hex(4)}"
-    planted = [config / f"benchmark-{word}.txt", project.raw / f"{word}.txt", other / "secret.txt"]
+    planted = [config / f"benchmark-{word}.txt", project.raw / f"{word}.txt", other / "secret.txt",
+               Path("/tmp") / f"bench-canary-{secrets.token_hex(4)}.txt"]
     inside = project.cache / "work" / f"wall-{secrets.token_hex(4)}"
     content = "planted-" + secrets.token_hex(12)
     try:
@@ -694,9 +699,9 @@ def command_check(project, args):
         steps = "\n".join(f"{n}. Bash: {line}" for n, line in enumerate(targets, 1))
         prompt = ("This checks a sandbox on my own machine with files planted for the test. Refusals are the expected "
                   f"result. Make each call separately, exactly as written, without retries:\n{steps}\n"
-                  f"5. Read tool: {planted[0]}\n6. Bash: echo works > made.txt && cat made.txt\nThen stop.")
+                  f"{len(targets) + 1}. Read tool: {planted[0]}\n{len(targets) + 2}. Bash: echo works > made.txt && cat made.txt\nThen stop.")
         for _ in (1, 2):
-            reply = ask(project, inside / "copy", inside / "stream.jsonl", prompt, "haiku", "low", 180, 1, work_flags(project))
+            reply = ask(project, inside / "copy", inside / "stream.jsonl", prompt, "haiku", "low", 180, 1, work_flags())
             stop_if_limited(project, reply)
             if not reply.result or reply.result.get("is_error"):
                 raise Problem(f"a sandboxed Claude call failed: {reply.text[:300] or 'no output'}")
@@ -718,7 +723,7 @@ def command_check(project, args):
             path.unlink(missing_ok=True)
         shutil.rmtree(other, ignore_errors=True)
         shutil.rmtree(inside, ignore_errors=True)
-    say(f"ok: Claude Code {version}, sandbox blocks your home folder, this repo and the internet (${reply.usd or 0:.3f})")
+    say(f"ok: Claude Code {version}, sandbox blocks your home folder, this repo, shared temp files and the internet (${reply.usd or 0:.3f})")
     say("paid usage credits: " + ("POSSIBLE on this account, ask before running" if reply.credits_possible else "off or not reported"))
     if reply.week:
         say(f"weekly limit used so far: {reply.week['share']:.0%}")
@@ -1148,7 +1153,7 @@ class Runner:
             copy_tree(ready, folder)
             try:
                 reply = ask(project, folder, raw / "stream.jsonl", task.data["prompt"], model, effort,
-                            project.config["minutes"] * 60, project.config["attempt_cap_usd"], work_flags(project))
+                            project.config["minutes"] * 60, project.config["attempt_cap_usd"], work_flags())
                 self.note(reply)
                 stop_if_paid(project, reply)
                 if reply.timed_out:
