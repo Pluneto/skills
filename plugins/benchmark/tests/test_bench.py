@@ -341,6 +341,17 @@ class StageTests(BenchCase):
         count = self.play({"default": {}, HAIKU: {"write": SOLVED}})
         self.assertEqual(count, {(SONNET, "low"): 1, (OPUS, "low"): 1, (SONNET, "medium"): 1, (HAIKU, "low"): 3})
 
+    def test_with_cost_preferred_the_cheapest_start_and_the_choice_is_kept(self):
+        self.task()
+        self.assertEqual(json.loads(self.bench("plan", "--json", "--prefer", "cost"))["setups"], {f"{HAIKU} low": 1, f"{SONNET} low": 1})
+        self.assertEqual(json.loads(self.bench("plan", "--json"))["setups"], {f"{SONNET} low": 1, f"{OPUS} low": 1})
+        self.script(attempt={"default": {}, f"{HAIKU} medium": {"write": SOLVED}})
+        self.bench("run", "--limit", "500", "--prefer", "cost")
+        self.assertEqual({(r["model"], r["effort"]) for r in self.results()}, {(HAIKU, "low"), (SONNET, "low"), (HAIKU, "medium")})
+        report = self.bench("report")
+        self.assertIn("because a cheaper setup is already good enough", report)
+        self.assertIn("then the cheaper one wins, then the faster one", report)
+
     def test_every_step_is_tried_when_nothing_is_good_enough(self):
         self.task()
         count = self.play({"default": {"write": {"answer.txt": "good"}}})
@@ -449,6 +460,16 @@ class RankingTests(BenchCase):
 
     def test_more_than_ten_percent_slower_loses_however_cheap(self):
         self.assertEqual(self.order(self.ranking({(OPUS, "medium"): (90, 100, 2), (SONNET, "medium"): (90, 112, 1)})), [OPUS, SONNET])
+
+    def test_the_same_results_name_the_faster_or_the_cheaper_one(self):
+        self.assertEqual(self.order(self.ranking({(OPUS, "medium"): (92, 100, 2), (SONNET, "medium"): (90, 200, 1)})), [OPUS, SONNET])
+        self.assertEqual(self.order(json.loads(self.bench("report", "--json", "--prefer", "cost"))), [SONNET, OPUS])
+        self.assertEqual(self.order(json.loads(self.bench("report", "--json"))), [SONNET, OPUS])
+        self.assertEqual(self.order(json.loads(self.bench("report", "--json", "--prefer", "speed"))), [OPUS, SONNET])
+
+    def test_with_cost_preferred_quality_still_comes_first_and_near_ties_go_to_the_faster(self):
+        self.ranking({(OPUS, "medium"): (92, 100, 1.05), (SONNET, "medium"): (90, 200, 1), (HAIKU, "medium"): (60, 10, 0.1)})
+        self.assertEqual(self.order(json.loads(self.bench("report", "--json", "--prefer", "cost"))), [OPUS, SONNET, HAIKU])
 
     def test_a_gap_that_could_be_luck_is_not_certain(self):
         report = self.ranking({(OPUS, "medium"): ([100, 100, 100, 100], 200, 1), (HAIKU, "medium"): ([100, 100, 100, 40], 100, 1)}, tasks=4)

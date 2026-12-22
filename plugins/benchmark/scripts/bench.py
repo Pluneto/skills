@@ -28,7 +28,8 @@ DEFAULTS = {
     "models": ["haiku", "sonnet", "opus", "fable"],
     "judge": {"model": None, "effort": "medium"},
     "quality_tie": 10,
-    "speed_tie": 0.10,
+    "prefer": "speed",
+    "near_tie": 0.10,
     "parallel": 3,
     "minutes": 30,
     "check_minutes": 5,
@@ -38,7 +39,8 @@ DEFAULTS = {
     "known_models": [],
     "rematch": None,
 }
-STAGE_NAMES = {1: "start fast", 2: "step up", 3: "confirm", "extra": "asked for"}
+STAGE_NAMES = {1: "start", 2: "step up", 3: "confirm", "extra": "asked for"}
+PREFERENCES = ("speed", "cost")
 LADDER_EFFORTS = ("low", "medium", "high")
 GUESS_USD = {"haiku": 0.16, "sonnet": 0.62, "opus": 1.38, "fable": 2.38}
 GUESS_EFFORT = {"low": 0.6, "medium": 1.0, "high": 1.8, "xhigh": 3.0, "max": 5.0}
@@ -926,12 +928,13 @@ def rank(full, ids, config):
     ids = sorted(ids)
     stats = {setup: summarise(runs, ids) for setup, runs in full.items()}
     left, order, slack = dict(stats), [], 1e-9
+    first, second = ("usd", "seconds") if config["prefer"] == "cost" else ("seconds", "usd")
     while left:
         best = max(left, key=lambda s: (left[s]["quality"], s))
         close = [s for s in left if left[best]["quality"] - left[s]["quality"] <= config["quality_tie"] + slack]
-        fastest = min(left[s]["seconds"] for s in close)
-        quick = [s for s in close if left[s]["seconds"] <= fastest * (1 + config["speed_tie"]) + slack]
-        chosen = min(quick, key=lambda s: (left[s]["usd"], left[s]["seconds"], s))
+        lowest = min(left[s][first] for s in close)
+        near = [s for s in close if left[s][first] <= lowest * (1 + config["near_tie"]) + slack]
+        chosen = min(near, key=lambda s: (left[s][second], left[s][first], s))
         certain = chosen == best or gap_range(full[best], full[chosen], ids)[1] <= config["quality_tie"] + slack
         for other in left:
             if other not in close and gap_range(full[best], full[other], ids)[0] <= config["quality_tie"]:
@@ -941,8 +944,9 @@ def rank(full, ids, config):
     return order
 
 
-def ladder(models):
-    rungs = sorted(((m, e) for m in models for e in LADDER_EFFORTS), key=lambda setup: expected([], *setup)[::-1])
+def ladder(models, prefer):
+    order = 1 if prefer == "cost" else -1
+    rungs = sorted(((m, e) for m in models for e in LADDER_EFFORTS), key=lambda setup: expected([], *setup)[::order])
     return [setup for setup in rungs if setup[1] == "low"][:2], rungs
 
 
@@ -973,7 +977,7 @@ def missing_runs(config, tasks, rows, models, last_stage=3, broken=()):
         return [(m, e, i) for m, e in setups for i in ids if (m, e, i) not in broken
                 for _ in range(runs - count.get((m, e, i), 0))]
 
-    start, rungs = ladder(models)
+    start, rungs = ladder(models, config["prefer"])
     fresh = [(m, "low") for m in models if config["known_models"] and m not in config["known_models"]]
     stage = lacking([*start, *(setup for setup in fresh if setup not in start)], 1)
     newcomers = [cell for cell in stage if cell[:2] in fresh]
@@ -1065,7 +1069,7 @@ def outlook(project, tasks, rows, models, stage, cells):
     full, _ = table(rows, tasks)
     if stage not in (1, 2) or good_enough({s: r for s, r in full.items() if s[0] in models}, ids, project.config):
         return estimate(project, rows, likely), estimate(project, rows, likely)
-    _, rungs = ladder(models)
+    _, rungs = ladder(models, project.config["prefer"])
     have = {(r["model"], r["effort"], r["task"]) for r in rows} | set(cells)
     most = cells + [(m, e, i) for m, e in rungs for i in ids if (m, e, i) not in have] + twice(rungs[-2:])
     return estimate(project, rows, likely), estimate(project, rows, most)
@@ -1097,6 +1101,7 @@ def command_plan(project, args):
     project.open_book("proving")
     if last.get("unfinished") and last.get("credits"):
         project.book["credits"] = True
+    prefer(project, args, keep=False)
     models, gone, _ = find_models(project, setup[:1] or project.config["models"])
     if not models:
         raise Problem(f"no model is available, so nothing can run: {'; '.join(gone)}")
@@ -1281,6 +1286,13 @@ def settle(project, tasks, rows, models):
         project.save_config()
 
 
+def prefer(project, args, keep):
+    if args.prefer and args.prefer != project.config["prefer"]:
+        project.config["prefer"] = args.prefer
+        if keep:
+            project.save_config()
+
+
 def open_run_book(project, args):
     if args.go_on:
         if args.setup or args.limit is not None:
@@ -1305,6 +1317,7 @@ def command_run(project, args):
     except BlockingIOError:
         raise Problem("another benchmark run is busy in this project; wait for it or stop it")
     open_run_book(project, args)
+    prefer(project, args, keep=True)
     limit, setup, last_stage, before = project.book["limit"], project.book["setup"], project.book["stage"], project.spent
     runner = Runner(project, tasks, limit)
     pause = None
@@ -1374,7 +1387,7 @@ def command_run(project, args):
         say(f"paused: {pause}. Everything so far is saved; run it again to continue")
         return EXIT_PAUSED
     say("done")
-    return command_report(project, argparse.Namespace(json=False, claude_md=False))
+    return command_report(project, argparse.Namespace(json=False, claude_md=False, prefer=None))
 
 
 def week_use(weeks):
@@ -1408,7 +1421,7 @@ def build_report(project, tasks):
             "unknown": unknown, "made_up": [t.id for t in tasks if t.data.get("made_up")],
             "all_failed": all_failed, "all_alike": len(order) > 1 and min(r["quality"] for r in order) >= 95,
             "speed_unadjusted": [b for b, factor in drift.items() if factor is None],
-            "judge": config["judge"]["model"], "tie": config["quality_tie"],
+            "judge": config["judge"]["model"], "tie": config["quality_tie"], "prefer": config["prefer"],
             "last_batch": batches[-1] if batches else None, "tasks": len(ids)}
 
 
@@ -1423,6 +1436,7 @@ def headline(summary):
 
 
 def report_text(summary):
+    cheap = summary["prefer"] == "cost"
     if not summary["ranking"]:
         why = ("Every setup scored 0 on every task, so there is no ranking. Read one attempt in benchmark/.raw before you trust the tasks or the setup."
                if summary["all_failed"] else "No setup has finished every task yet, so there is no ranking.")
@@ -1432,7 +1446,7 @@ def report_text(summary):
         lines = ["# Benchmark", "", f"**{headline(summary)[0].upper() + headline(summary)[1:]}.**", ""]
         if setup_name(best) != setup_name(top):
             lines += [f"Highest quality: {setup_name(best)} with {best['quality']:.0f} points, "
-                      f"{best['seconds']:.0f}s and ${best['usd']:.2f} per task. The winner is within {summary['tie']} points and faster or cheaper.", ""]
+                      f"{best['seconds']:.0f}s and ${best['usd']:.2f} per task. The winner is within {summary['tie']} points and {'cheaper or faster' if cheap else 'faster or cheaper'}.", ""]
         lines += ["| # | Model | Effort | Quality | Time per task | Tokens per task | List price per task | Runs | Certain |",
                   "|---|---|---|---|---|---|---|---|---|"]
         for place, row in enumerate(summary["ranking"], 1):
@@ -1445,7 +1459,7 @@ def report_text(summary):
     if summary["all_alike"]:
         notes.append("All setups score alike, so speed and price decided. Add harder tasks to see a difference in quality.")
     if summary["untested"]:
-        notes.append(f"Not tested, because a faster setup is already good enough: {', '.join(summary['untested'])}. "
+        notes.append(f"Not tested, because a {'cheaper' if cheap else 'faster'} setup is already good enough: {', '.join(summary['untested'])}. "
                      "Test one with /benchmark:run and its name, such as /benchmark:run opus medium.")
     notes += [f"Incomplete, not ranked: {row['model']} {row['effort']} ({row['tasks']} of {row['of']} tasks)" for row in summary["incomplete"]]
     if summary["made_up"]:
@@ -1461,7 +1475,7 @@ def report_text(summary):
     if notes:
         lines += ["", "## Notes", ""] + [f"- {note}" for note in notes]
     lines += ["", f"Quality is the share of requirements met, over {summary['tasks']} tasks. Setups within {summary['tie']} points count as equal, "
-              "then the faster one wins, then the cheaper one. List price is what the tokens would cost on the API.", ""]
+              f"then the {'cheaper one wins, then the faster' if cheap else 'faster one wins, then the cheaper'} one. List price is what the tokens would cost on the API.", ""]
     return "\n".join(lines)
 
 
@@ -1483,6 +1497,7 @@ def command_report(project, args):
     tasks = project.tasks()
     if not tasks:
         raise Problem("there are no active tasks; run /benchmark:setup first")
+    prefer(project, args, keep=True)
     summary = build_report(project, tasks)
     if args.json:
         say(json.dumps(summary, indent=2))
@@ -1523,6 +1538,8 @@ def parser():
     plan = commands.add_parser("plan", help="show what is missing and what it would cost")
     plan.add_argument("setup", nargs="*", metavar="MODEL EFFORT")
     plan.add_argument("--json", action="store_true")
+    prefer_help = "what decides between equally good setups; run and report remember it for this project (default speed)"
+    plan.add_argument("--prefer", choices=PREFERENCES, help=prefer_help)
     plan.set_defaults(call=command_plan)
     run = commands.add_parser("run", help="run what is missing, or one named setup")
     run.add_argument("setup", nargs="*", metavar="MODEL EFFORT")
@@ -1530,9 +1547,11 @@ def parser():
     run.add_argument("--continue", dest="go_on", action="store_true", help="go on with the last approved run and what is left of its limit")
     run.add_argument("--stage", type=int, choices=(1, 2, 3), default=3, help="last stage to run (default 3)")
     run.add_argument("--allow-credits", action="store_true", help="allow paid usage credits")
+    run.add_argument("--prefer", choices=PREFERENCES, help=prefer_help)
     run.set_defaults(call=command_run)
     report = commands.add_parser("report", help="show the ranking")
     report.add_argument("--json", action="store_true")
+    report.add_argument("--prefer", choices=PREFERENCES, help=prefer_help)
     report.add_argument("--claude-md", action="store_true", help="write the model choice block into CLAUDE.md")
     report.set_defaults(call=command_report)
     return top

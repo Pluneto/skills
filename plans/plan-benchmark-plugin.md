@@ -44,6 +44,7 @@
 | 3 | What a run loads | The project's CLAUDE.md, skills and hooks as of the task's base commit; no personal settings, pins, plugins or memory | Realistic, and stable when personal pins change (user) |
 | 4 | Scoring | Share of requirements met: a command where possible, else a blind judge that sees the real solution | Covers docs, skills and PowerShell; finer than pass/fail (user) |
 | 5 | Tie range | 10 points on quality | user |
+| 5b | Speed or cost first | `--prefer speed` (default) or `--prefer cost`: sets the search order and which of two equally good setups wins; the project remembers it | user, 2026-12-22 |
 | 6 | Models | Newest Haiku, Sonnet, Opus and Fable | user |
 | 7 | Run size | Changed by the user on 2026-12-22 (first: every model at medium, then low and high on the best two, then three setups to 3 runs). Stage 1: the two fastest models at low effort. Stage 2: step up one setup at a time, fastest first, only while none is within the tie range of 100 points. Stage 3: the winner, and an equally good runner-up, to 3 runs each | user |
 | 8 | Where it lives | `benchmark/` in the project, raw output gitignored | user |

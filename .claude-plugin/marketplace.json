@@ -9,7 +9,7 @@
     {
       "name": "benchmark",
       "source": "./plugins/benchmark",
-      "description": "Find out which Claude model and effort level works best on this project's own tasks: /benchmark:setup drafts and proves tasks from the project's history and starts, /benchmark:run fills in what is missing (a new model, new tasks) and ranks by quality, then speed, then tokens. Linux and WSL2."
+      "description": "Find out which Claude model and effort level works best on this project's own tasks: /benchmark:setup drafts and proves tasks from the project's history and starts, /benchmark:run fills in what is missing (a new model, new tasks) and ranks by quality, then speed, then cost (or cost first with --prefer cost). Linux and WSL2."
     },
     {
       "name": "cli-host",
