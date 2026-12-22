@@ -13,6 +13,7 @@ then the repo's own checks:
 - the generated marketplace files are current (scripts/build-marketplace --check)
 - t3code dispatch's Main health command passes its fixtures (scripts/test-main-health)
 - the compaction hooks (both hosts), the replay script and the pin hook pass their unit tests (plugins/t3code/hooks, plugins/t3code/evals, plugins/pin/hooks)
+- the benchmark runner passes its unit tests against a stand-in claude (plugins/benchmark/tests), one process per test class
 - files kept as identical copies in several skills (PAIRED) still match
 - no design skill tells the agent to question the user itself (NO_ASKING)
 - the workflow plugin names no host (HOST_TERMS): host rules live in a host plugin
@@ -21,6 +22,7 @@ import json
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import yaml
@@ -32,6 +34,11 @@ VENDORED = {"tdd", "diagnosing-bugs", "review-changes", "pr", "prototype", "code
             "improve-codebase-architecture", "domain-modeling", "wayfinder", "to-tickets",
             "to-questionnaire", "wizard", "writing-for-agents", "handoff", "which-skill",
             "setup-pluneto-skills"}
+BENCH_TESTS = ROOT / "plugins" / "benchmark" / "tests" / "test_bench.py"
+UNIT_TESTS = {f"{plugin} {folder}": ["-m", "unittest", "discover", "-s", str(ROOT / "plugins" / plugin / folder)]
+              for plugin, folder in (("t3code", "hooks"), ("t3code", "evals"), ("pin", "hooks"))}
+UNIT_TESTS |= {f"benchmark {name}": [str(BENCH_TESTS), name]
+               for name in re.findall(r"^class (\w+Tests)\(", BENCH_TESTS.read_text(encoding="utf-8"), re.M)}
 # Plugins whose skills the host-neutral router leaves out.
 UNROUTED = {"t3code", "experimental"}
 ROUTER = ROOT / "plugins" / "workflow" / "skills" / "which-skill" / "SKILL.md"
@@ -124,6 +131,10 @@ def cli_problems(target):
     return found
 
 
+def run_tests(args):
+    return subprocess.run([sys.executable, *args], capture_output=True, text=True)
+
+
 def repo_problems():
     found = []
     build = subprocess.run([sys.executable, str(ROOT / "scripts" / "build-marketplace"), "--check"],
@@ -134,11 +145,10 @@ def repo_problems():
         run = subprocess.run([sys.executable, str(ROOT / "scripts" / test)], capture_output=True, text=True)
         if run.returncode != 0:
             found.append((run.stderr + run.stdout).strip())
-    for plugin, folder in (("t3code", "hooks"), ("t3code", "evals"), ("pin", "hooks")):
-        tests = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / "plugins" / plugin / folder)],
-                               capture_output=True, text=True)
-        if tests.returncode != 0:
-            found.append(f"{plugin} {folder} tests failed:\n" + tests.stderr.strip())
+    with ThreadPoolExecutor() as pool:
+        for name, tests in zip(UNIT_TESTS, pool.map(run_tests, UNIT_TESTS.values())):
+            if tests.returncode != 0:
+                found.append(f"{name} tests failed:\n" + tests.stderr.strip())
     for group in PAIRED:
         texts = {rel: (ROOT / rel).read_bytes() if (ROOT / rel).is_file() else None for rel in group}
         if None in texts.values() or len(set(texts.values())) > 1:

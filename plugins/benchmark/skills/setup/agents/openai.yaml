@@ -1,0 +1,5 @@
+interface:
+  display_name: "Benchmark Setup"
+  short_description: "Turn this project's history into a fair model benchmark"
+policy:
+  allow_implicit_invocation: false
