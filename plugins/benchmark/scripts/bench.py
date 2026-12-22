@@ -405,7 +405,7 @@ def settings_for(project):
 
 
 class Reply:
-    def __init__(self, stream, code, stderr, timed_out):
+    def __init__(self, stream, code, stderr, timed_out, slept=0.0):
         self.events = []
         for line in Path(stream).read_text(encoding="utf-8", errors="replace").splitlines():
             try:
@@ -416,7 +416,7 @@ class Reply:
                 if not isinstance(event.get("message"), dict):
                     event["message"] = {}
                 self.events.append(event)
-        self.code, self.stderr, self.timed_out = code, stderr, timed_out
+        self.code, self.stderr, self.timed_out, self.slept = code, stderr, timed_out, slept
         self.result = next((e for e in reversed(self.events) if e.get("type") == "result"), {})
         self.start = next((e for e in self.events if e.get("subtype") == "init"), {})
         self.model = self.start.get("model")
@@ -435,7 +435,7 @@ class Reply:
         answers = [e["timestamp"] for e in self.events if e.get("timestamp") and e.get("type") == "assistant"]
         moments = [datetime.fromisoformat(t.replace("Z", "+00:00")) for t in (said[:1] + answers[-1:])]
         span = (moments[-1] - moments[0]).total_seconds() if moments else 0
-        return max(span, (self.result.get("duration_ms") or 0) / 1000)
+        return max(0.0, max(span, (self.result.get("duration_ms") or 0) / 1000) - self.slept)
 
     @property
     def text(self):
@@ -488,11 +488,16 @@ class Reply:
         return found
 
 
+def clock_gap():
+    return time.time() - time.monotonic()
+
+
 def ask(project, folder, stream, prompt, model, effort, seconds, cap, extra, env=None):
     command = ["claude", "-p", "--model", model, "--effort", effort, "--no-session-persistence",
                "--strict-mcp-config", "--max-budget-usd", str(cap), "--verbose",
                "--output-format", "stream-json", *extra]
     Path(stream).parent.mkdir(parents=True, exist_ok=True)
+    before = clock_gap()
     try:
         code, stderr, late = execute(command, folder, {**kept_env(KEPT_ENV), **(env or {})}, seconds, prompt, stream)
     except Stopped:
@@ -500,7 +505,7 @@ def ask(project, folder, stream, prompt, model, effort, seconds, cap, extra, env
         raise
     except FileNotFoundError:
         raise Problem("the claude command was not found; install Claude Code and try again")
-    reply = Reply(stream, code, stderr, late)
+    reply = Reply(stream, code, stderr, late, clock_gap() - before)
     project.pay(reply.usd if reply.usd is not None else expected([], model, effort)[0] if late else 0.0)
     return reply
 

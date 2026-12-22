@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import os
 import shutil
@@ -159,6 +160,15 @@ class AttemptTests(BenchCase):
         self.script(attempt={"default": {"write": SOLVED, "seconds": 5, "span": 1500}})
         self.bench("run", "haiku", "--limit", "5")
         self.assertEqual([r["seconds"] for r in self.results()], [1500])
+
+    def test_an_hour_of_computer_sleep_is_not_counted(self):
+        spec = importlib.util.spec_from_file_location("bench", BENCH)
+        bench = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(bench)
+        stream = self.top / "stream.jsonl"
+        stream.write_text("".join(json.dumps({"type": "assistant", "timestamp": f"2026-01-01T{at}Z"}) + "\n"
+                                  for at in ("10:00:00", "11:05:00")))
+        self.assertEqual(bench.Reply(stream, 0, "", False, slept=3600).seconds, 300)
 
     def test_a_rewritten_start_commit_and_a_planted_link_change_nothing(self):
         self.task()
