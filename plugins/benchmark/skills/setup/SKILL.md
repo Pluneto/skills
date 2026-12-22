@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Turn the project's real work into six tasks that are proven fair, get one approval, and start the run. Do everything up to the approval without questions; the user's time is that one screen.
 
-`bench` below is `python3 <this skill's base directory>/../../scripts/bench.py`, run from the project's root. It owns the walls, the proof, the running and the scoring: never do those by hand, and never edit `benchmark/results.jsonl` or `benchmark/proof.json`.
+`bench` below is `python3 <this skill's base directory>/../../scripts/bench.py`, run from the project's root (after any `cd` elsewhere, go back first). It owns the walls, the proof, the running and the scoring: never do those by hand, and never edit `benchmark/results.jsonl` or `benchmark/proof.json`.
 
 ## 1. Check the machine
 
@@ -21,13 +21,9 @@ Done when it printed `ok`.
 
 **A refresh** (`benchmark/tasks/` holds active tasks): read them first. The aim is to add tasks for kinds of work that appeared since `setup_commit` in `benchmark/config.json` and retire tasks for work that stopped. Keep every other task.
 
-Read the last 100 or so commits (`git log --no-merges --stat`) and the user's own requests in this project's Claude sessions, for what they ask for most:
+Read the last 100 or so commits (`git log --no-merges --stat`) and run `bench requests`, which lists what the user asked Claude for in this project.
 
-```
-cat ~/.claude/projects/"$(git rev-parse --show-toplevel | sed 's/[^A-Za-z0-9]/-/g')"/*.jsonl | jq -r 'select(.type=="user" and (.message.content|type)=="string" and (.isMeta|not)) | .message.content' | grep -v '^\s*<' | cut -c1-300
-```
-
-Requests show what matters; commits supply the tasks. Session text can hold private details: nothing from it is copied into a task.
+Requests show what matters; commits supply the tasks. They can hold private details: nothing from them is copied into a task.
 
 Done when you can name two or three kinds of work, each with a share of recent commits, in words the user would use ("PowerShell checks", not "scripts").
 
@@ -50,7 +46,7 @@ Run `bench draft <id> <commit> --hidden <test files from that commit>`, then fil
 
 Tools installed under the home folder (nvm, pyenv, cargo) are invisible inside the walls until their folder is listed in `readable` in `benchmark/config.json`.
 
-**Too little history** (fewer than six usable commits): make up the rest from the README, the plans and the code. Ask the user for one line about the work only when those don't show it. Per task: `git worktree add --detach ~/.cache/pluneto-benchmark/made-up HEAD`, build and commit the solution with its tests there, run `bench draft <id> <that commit> --hidden <its tests>` from the project, set `"made_up": true`, then `git worktree remove --force` that folder. In a refresh, retire made-up tasks first.
+**Too little history** (fewer than six usable commits): make up the rest from the README, the plans and the code. Ask the user for one line about the work only when those don't show it. Per task: `git worktree add --detach ~/.cache/pluneto-benchmark/made-up HEAD`, build the solution with its tests there, commit it with `git -c user.name=benchmark -c user.email=benchmark@localhost commit`, run `bench draft <id> <that commit> --hidden <its tests>` from the project, set `"made_up": true`, then `git worktree remove --force` that folder. In a refresh, retire made-up tasks first.
 
 **Retiring:** set `"status": "retired"`. An active task that has results is never edited: retire it and draft a new id.
 

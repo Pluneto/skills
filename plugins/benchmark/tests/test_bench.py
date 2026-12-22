@@ -103,6 +103,24 @@ class WallTests(BenchCase):
 
 
 class FairnessTests(BenchCase):
+    def test_a_command_in_the_wrong_project_leaves_nothing_behind(self):
+        for command in (("validate",), ("run", "--limit", "5"), ("plan",), ("report",)):
+            with self.subTest(command[0]):
+                self.assertIn("no active tasks", self.bench(*command, code=1))
+                self.assertFalse((self.repo / "benchmark").exists())
+
+    def test_past_requests_are_listed_without_command_and_system_text(self):
+        folder = self.home / ".claude" / "projects" / "".join(c if c.isalnum() else "-" for c in str(self.repo.resolve()))
+        folder.mkdir(parents=True)
+        rows = [{"type": "user", "timestamp": "2", "message": {"content": "add a\nlogin page"}},
+                {"type": "user", "timestamp": "1", "message": {"content": "fix the build"}},
+                {"type": "user", "timestamp": "3", "message": {"content": "<command-name>/x</command-name>"}},
+                {"type": "user", "timestamp": "4", "isMeta": True, "message": {"content": "hidden note"}},
+                {"type": "user", "timestamp": "5", "message": {"content": [{"type": "tool_result"}]}},
+                {"type": "assistant", "timestamp": "6", "message": {"content": "answer"}}]
+        (folder / "a.jsonl").write_text("\n".join(map(json.dumps, rows)) + "\nbroken")
+        self.assertEqual(self.bench("requests"), "- fix the build\n- add a login page\n")
+
     def test_a_fair_task_is_proven(self):
         self.task(prove=False)
         self.assertIn("1 of 1 tasks proven", self.bench("validate"))
@@ -361,6 +379,12 @@ class RankingTests(BenchCase):
                               tail=[("t0", SONNET, "medium", 100, 1, 1)])
         self.assertEqual(self.order(report), [HAIKU, OPUS])
         self.assertEqual(report["incomplete"], [{"model": SONNET, "effort": "medium", "tasks": 1, "of": 2}])
+
+    def test_no_winner_is_named_when_every_setup_scores_zero(self):
+        self.task()
+        self.script(attempt={"default": {"write": {"other.txt": "x"}}})
+        self.assertIn("Every setup scored 0", self.bench("run", "--limit", "50", "--stage", "1"))
+        self.assertIn("no ranking", self.bench("report", "--claude-md", code=1))
 
     def test_a_slow_day_is_taken_out_of_the_times(self):
         later = [(f"t{n}", model, "medium", 90, seconds, 1, "2026-02-01") for n in range(3) for model, seconds in ((HAIKU, 200), (SONNET, 150))]

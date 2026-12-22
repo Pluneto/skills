@@ -658,6 +658,29 @@ def command_check(project, args):
     return EXIT_OK
 
 
+def command_requests(project, args):
+    config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    folder = config / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(project.root))
+    found = []
+    for path in folder.glob("*.jsonl"):
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(event, dict) or event.get("type") != "user" or event.get("isMeta") or event.get("isCompactSummary"):
+                continue
+            message = event.get("message")
+            text = message.get("content") if isinstance(message, dict) else None
+            if isinstance(text, str) and text.strip() and not text.lstrip().startswith("<"):
+                found.append((str(event.get("timestamp") or ""), " ".join(text.split())[:300]))
+    for _, text in sorted(set(found))[-args.last:]:
+        say(f"- {text}")
+    if not found:
+        say("no earlier requests in this project")
+    return EXIT_OK
+
+
 def command_draft(project, args):
     project.create()
     folder = project.folder / "tasks" / args.id
@@ -713,7 +736,6 @@ def prove(project, task):
 
 
 def command_validate(project, args):
-    project.create()
     tasks = project.tasks()
     if args.tasks:
         chosen = [t for t in tasks if t.id in args.tasks]
@@ -721,7 +743,8 @@ def command_validate(project, args):
             raise Problem(f"no such active task: {', '.join(sorted(set(args.tasks) - {t.id for t in chosen}))}")
         tasks = chosen
     if not tasks:
-        raise Problem("there are no active tasks in benchmark/tasks; draft some first")
+        raise Problem(f"there are no active tasks in {project.folder}/tasks; draft some first, or run this from the right project")
+    project.create()
     proof = read_json(project.folder / "proof.json") or {}
     spent, bad = 0.0, 0
     if any(t.judged for t in tasks):
@@ -899,7 +922,7 @@ def expected(rows, model, effort):
 def proven_tasks(project):
     tasks = project.tasks()
     if not tasks:
-        raise Problem("there are no active tasks; run /benchmark:setup first")
+        raise Problem(f"there are no active tasks in {project.folder}/tasks; run /benchmark:setup first")
     proof = read_json(project.folder / "proof.json") or {}
     loose = [t.id for t in tasks if proof.get(t.id) != t.hash]
     if loose:
@@ -1101,8 +1124,8 @@ def mixed(cells):
 
 
 def command_run(project, args):
-    project.create()
     tasks = proven_tasks(project)
+    project.create()
     limit = args.limit if args.limit is not None else project.config["limit_usd"]
     if not limit or limit <= 0:
         raise Problem("no spending limit; pass --limit with a list-price amount in dollars")
@@ -1186,10 +1209,11 @@ def command_run(project, args):
         write_json(project.raw / "batches.json", history)
         write_report(project, build_report(project, tasks))
         gate.close()
+        say(f"this run used ${runner.spent:.2f} of its ${limit:.2f} limit, list price")
     if pause:
         say(f"paused: {pause}. Everything so far is saved; run it again to continue")
         return EXIT_PAUSED
-    say(f"done: ${runner.spent:.2f} list price in this run")
+    say("done")
     return command_report(project, argparse.Namespace(json=False, claude_md=False))
 
 
@@ -1205,11 +1229,13 @@ def build_report(project, tasks):
     full, partial = table(rows, tasks)
     ids = [t.id for t in tasks]
     order = rank(full, ids, config) if full else []
+    all_failed = bool(order) and not any(row["quality"] for row in order)
+    order = [] if all_failed else order
     best = max(order, key=lambda row: row["quality"]) if order else None
     kinds = {}
     for kind in sorted({t.kind for t in tasks}):
         own = [t.id for t in tasks if t.kind == kind]
-        top = rank({s: {i: r[i] for i in own} for s, r in full.items()}, own, config)[0] if full else None
+        top = rank({s: {i: r[i] for i in own} for s, r in full.items()}, own, config)[0] if order else None
         same = not top or (top["model"], top["effort"]) == (order[0]["model"], order[0]["effort"])
         clear = bool(top) and top["certain"] and len(own) >= 2
         kinds[kind] = {"tasks": len(own), "setup": None if same or not clear else {"model": top["model"], "effort": top["effort"]}}
@@ -1218,7 +1244,7 @@ def build_report(project, tasks):
     return {"v": SCHEMA, "at": now(), "ranking": order, "best_quality": best, "kinds": kinds,
             "incomplete": [{"model": m, "effort": e, "tasks": n, "of": len(ids)} for (m, e), n in sorted(partial.items())],
             "unknown": unknown, "made_up": [t.id for t in tasks if t.data.get("made_up")],
-            "all_alike": len(order) > 1 and min(r["quality"] for r in order) >= 95,
+            "all_failed": all_failed, "all_alike": len(order) > 1 and min(r["quality"] for r in order) >= 95,
             "speed_unadjusted": [b for b, factor in drift.items() if factor is None],
             "judge": config["judge"]["model"], "tie": config["quality_tie"],
             "last_batch": batches[-1] if batches else None, "tasks": len(ids)}
@@ -1236,7 +1262,9 @@ def headline(summary):
 
 def report_text(summary):
     if not summary["ranking"]:
-        lines = ["# Benchmark", "", "No setup has finished every task yet, so there is no ranking."]
+        why = ("Every setup scored 0 on every task, so there is no ranking. Read one attempt in benchmark/.raw before you trust the tasks or the setup."
+               if summary["all_failed"] else "No setup has finished every task yet, so there is no ranking.")
+        lines = ["# Benchmark", "", why]
     else:
         top, best = summary["ranking"][0], summary["best_quality"]
         lines = ["# Benchmark", "", f"**{headline(summary)[0].upper() + headline(summary)[1:]}.**", ""]
@@ -1313,6 +1341,9 @@ def parser():
     top = argparse.ArgumentParser(prog="bench.py", description="Benchmark Claude models and effort levels on this project's own tasks.")
     commands = top.add_subparsers(dest="command", required=True)
     commands.add_parser("check", help="test this machine and its sandbox (one Haiku call)").set_defaults(call=command_check)
+    requests = commands.add_parser("requests", help="list what the user asked Claude for in this project")
+    requests.add_argument("--last", type=int, default=150, help="how many to show (default 150)")
+    requests.set_defaults(call=command_requests)
     draft = commands.add_parser("draft", help="start a task from a commit")
     draft.add_argument("id")
     draft.add_argument("commit")

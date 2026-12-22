@@ -32,6 +32,7 @@ Then run `bench run [model effort] --limit <limit>` in the background.
 It prints a line per attempt and an answer after each stage. Pass on the stage 1 answer when it appears, marked as a first impression. Between those, stay quiet and leave the machine alone: other heavy work slows the attempts and spoils the times.
 
 - **Exit 3** is a pause: the usage limit, the spending limit or paid credits. Everything is saved. Say which, when it can continue, and that `/benchmark:run` picks up from there.
+- **Stopped from outside** (Claude Code ends a background command after about two hours, or the computer slept): start the same command again without asking, with `--limit` set to what the stopped run left over. Its last line says how much it used.
 - **Exit 1** is a problem: show its line and fix what is yours to fix.
 
 ## 4. Report
