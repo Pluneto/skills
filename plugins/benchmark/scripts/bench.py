@@ -30,7 +30,7 @@ DEFAULTS = {
     "quality_tie": 10,
     "prefer": "speed",
     "near_tie": 0.10,
-    "parallel": 3,
+    "parallel": min(6, max(2, (os.cpu_count() or 4) // 2)),
     "minutes": 30,
     "check_minutes": 5,
     "attempt_cap_usd": 10,
@@ -42,10 +42,11 @@ DEFAULTS = {
 STAGE_NAMES = {1: "start", 2: "step up", 3: "confirm", "extra": "asked for"}
 PREFERENCES = ("speed", "cost")
 LADDER_EFFORTS = ("low", "medium", "high")
-GUESS_USD = {"haiku": 0.16, "sonnet": 0.62, "opus": 1.38, "fable": 2.38}
-GUESS_EFFORT = {"low": 0.6, "medium": 1.0, "high": 1.8, "xhigh": 3.0, "max": 5.0}
-GUESS_SECONDS = {"haiku": 308, "sonnet": 200, "opus": 232, "fable": 320}
-GUESS_EFFORT_SECONDS = {"low": 0.75, "medium": 1.0, "high": 1.5, "xhigh": 2.5, "max": 4.0}
+GUESS_USD = {"haiku": 0.16, "sonnet": 0.61, "opus": 1.46, "fable": 2.37}
+GUESS_EFFORT = {"low": 0.86, "medium": 1.0, "high": 1.3, "xhigh": 2.0, "max": 3.0}
+GUESS_SECONDS = {"haiku": 308, "sonnet": 213, "opus": 241, "fable": 319}
+GUESS_EFFORT_SECONDS = {"low": 0.83, "medium": 1.0, "high": 1.35, "xhigh": 2.0, "max": 3.0}
+GRADING_SECONDS = 60
 JUDGE_USD = 0.06
 PROOF_USD = 0.35
 SHORT_CACHE = {"CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"}
@@ -410,7 +411,7 @@ def settings_for(project, temp):
 
 
 class Reply:
-    def __init__(self, stream, code, stderr, timed_out, slept=0.0):
+    def __init__(self, stream, code, stderr, timed_out, awake=None):
         self.events = []
         for line in Path(stream).read_text(encoding="utf-8", errors="replace").splitlines():
             try:
@@ -421,7 +422,7 @@ class Reply:
                 if not isinstance(event.get("message"), dict):
                     event["message"] = {}
                 self.events.append(event)
-        self.code, self.stderr, self.timed_out, self.slept = code, stderr, timed_out, slept
+        self.code, self.stderr, self.timed_out, self.awake = code, stderr, timed_out, awake
         self.result = next((e for e in reversed(self.events) if e.get("type") == "result"), {})
         self.start = next((e for e in self.events if e.get("subtype") == "init"), {})
         self.model = self.start.get("model")
@@ -436,11 +437,13 @@ class Reply:
 
     @property
     def seconds(self):
+        if self.awake is not None:
+            return self.awake
         said = [e["timestamp"] for e in self.events if e.get("timestamp") and e.get("type") in ("user", "assistant")]
         answers = [e["timestamp"] for e in self.events if e.get("timestamp") and e.get("type") == "assistant"]
         moments = [datetime.fromisoformat(t.replace("Z", "+00:00")) for t in (said[:1] + answers[-1:])]
         span = (moments[-1] - moments[0]).total_seconds() if moments else 0
-        return max(0.0, max(span, (self.result.get("duration_ms") or 0) / 1000) - self.slept)
+        return max(span, (self.result.get("duration_ms") or 0) / 1000)
 
     @property
     def text(self):
@@ -493,10 +496,6 @@ class Reply:
         return found
 
 
-def clock_gap():
-    return time.time() - time.monotonic()
-
-
 def ask(project, folder, stream, prompt, model, effort, seconds, cap, extra, env=None):
     temp = tempfile.mkdtemp(prefix="bench-", dir="/tmp")
     command = ["claude", "-p", "--model", model, "--effort", effort, "--no-session-persistence",
@@ -504,7 +503,7 @@ def ask(project, folder, stream, prompt, model, effort, seconds, cap, extra, env
                "--strict-mcp-config", "--max-budget-usd", str(cap), "--verbose",
                "--output-format", "stream-json", *extra]
     Path(stream).parent.mkdir(parents=True, exist_ok=True)
-    before = clock_gap()
+    wall, awake = time.time(), time.monotonic()
     try:
         code, stderr, late = execute(command, folder, {**kept_env(KEPT_ENV), **(env or {}), "CLAUDE_CODE_TMPDIR": temp},
                                      seconds, prompt, stream)
@@ -515,7 +514,8 @@ def ask(project, folder, stream, prompt, model, effort, seconds, cap, extra, env
         raise Problem("the claude command was not found; install Claude Code and try again")
     finally:
         shutil.rmtree(temp, ignore_errors=True)
-    reply = Reply(stream, code, stderr, late, clock_gap() - before)
+    wall, awake = time.time() - wall, time.monotonic() - awake
+    reply = Reply(stream, code, stderr, late, awake if abs(wall - awake) > 1 else None)
     project.pay(reply.usd if reply.usd is not None else expected([], model, effort)[0] if late else 0.0)
     return reply
 
@@ -951,7 +951,7 @@ def ladder(models, prefer):
 
 
 def good_enough(full, ids, config):
-    return any(summarise(runs, ids)["quality"] >= 100 - config["quality_tie"] for runs in full.values())
+    return any(summarise(runs, ids)["quality"] >= 100 - config["quality_tie"] - 1e-9 for runs in full.values())
 
 
 def rematch(config, tasks, rows, newcomers):
@@ -1056,7 +1056,7 @@ def estimate(project, rows, cells):
     judged = {t.id for t in project.tasks() if t.judged}
     pairs = [expected(rows, m, e) for m, e, _ in cells]
     usd = sum(p[0] for p in pairs) + sum(JUDGE_USD for _, _, i in cells if i in judged)
-    return usd, sum(p[1] for p in pairs) / max(1, project.config["parallel"]) / 60
+    return usd, sum(p[1] + GRADING_SECONDS for p in pairs) / max(1, project.config["parallel"]) / 60
 
 
 def outlook(project, tasks, rows, models, stage, cells):
@@ -1071,7 +1071,7 @@ def outlook(project, tasks, rows, models, stage, cells):
         return estimate(project, rows, likely), estimate(project, rows, likely)
     _, rungs = ladder(models, project.config["prefer"])
     have = {(r["model"], r["effort"], r["task"]) for r in rows} | set(cells)
-    most = cells + [(m, e, i) for m, e in rungs for i in ids if (m, e, i) not in have] + twice(rungs[-2:])
+    most = cells + [(m, e, i) for m, e in rungs for i in ids if (m, e, i) not in have] + twice(sorted(rungs, key=lambda setup: expected([], *setup)[0])[-2:])
     return estimate(project, rows, likely), estimate(project, rows, most)
 
 
@@ -1414,9 +1414,10 @@ def build_report(project, tasks):
         kinds[kind] = {"tasks": len(own), "setup": None if same or not clear else {"model": top["model"], "effort": top["effort"]}}
     unknown = [f"{r['task']} {r['model']} {r['effort']}: {', '.join(r['unknown'])}" for r in rows if r["unknown"]]
     batches = read_json(project.raw / "batches.json") or []
-    tried = {r["model"] for r in rows} if good_enough(full, ids, config) else set(config["known_models"])
+    tried = {line_of(r["model"]) for r in rows} | {line_of(item.split()[0]) for item in (batches[-1]["broken"] if batches else [])}
+    skipped = [m for m in config["known_models"] if line_of(m) not in tried] if good_enough(full, ids, config) else []
     return {"v": SCHEMA, "at": now(), "ranking": order, "best_quality": best, "kinds": kinds,
-            "untested": [m for m in config["known_models"] if m not in tried],
+            "untested": skipped,
             "incomplete": [{"model": m, "effort": e, "tasks": n, "of": len(ids)} for (m, e), n in sorted(partial.items())],
             "unknown": unknown, "made_up": [t.id for t in tasks if t.data.get("made_up")],
             "all_failed": all_failed, "all_alike": len(order) > 1 and min(r["quality"] for r in order) >= 95,
@@ -1465,7 +1466,7 @@ def report_text(summary):
     if summary["made_up"]:
         notes.append(f"Made-up tasks, replace them once the project has history: {', '.join(summary['made_up'])}")
     if summary["speed_unadjusted"]:
-        notes.append("Some runs from different days could not be compared for speed, so their times are not adjusted.")
+        notes.append("Some setups ran at another time than the rest, so a slow or fast hour may colour their times.")
     notes += [f"The judge could not settle, counted as not met: {item}" for item in summary["unknown"]]
     batch = summary["last_batch"]
     if batch:

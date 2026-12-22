@@ -7,8 +7,10 @@ import subprocess
 import sys
 import tempfile
 import time
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
@@ -166,9 +168,17 @@ class AttemptTests(BenchCase):
         bench = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(bench)
         stream = self.top / "stream.jsonl"
-        stream.write_text("".join(json.dumps({"type": "assistant", "timestamp": f"2026-01-01T{at}Z"}) + "\n"
-                                  for at in ("10:00:00", "11:05:00")))
-        self.assertEqual(bench.Reply(stream, 0, "", False, slept=3600).seconds, 300)
+
+        def answered(*_):
+            stream.write_text("".join(json.dumps({"type": "assistant", "timestamp": f"2026-01-01T{at}Z"}) + "\n"
+                                      for at in ("10:00:00", "11:05:00")))
+            return 0, "", False
+
+        project = types.SimpleNamespace(pay=lambda usd: None, readable=lambda: [])
+        for wall, seconds in ((3900, 300), (300, 3900)):
+            with mock.patch.multiple(bench, execute=answered, time=mock.Mock(time=mock.Mock(side_effect=[0, wall]),
+                                                                            monotonic=mock.Mock(side_effect=[0, 300]))):
+                self.assertEqual(bench.ask(project, self.top, stream, "", "haiku", "low", 5, 1, []).seconds, seconds)
 
     def test_a_rewritten_start_commit_and_a_planted_link_change_nothing(self):
         self.task()
@@ -339,7 +349,7 @@ class StageTests(BenchCase):
     def test_it_steps_up_from_fast_to_slow_until_the_work_is_good_enough(self):
         self.task()
         count = self.play({"default": {}, HAIKU: {"write": SOLVED}})
-        self.assertEqual(count, {(SONNET, "low"): 1, (OPUS, "low"): 1, (SONNET, "medium"): 1, (HAIKU, "low"): 3})
+        self.assertEqual(count, {(SONNET, "low"): 1, (OPUS, "low"): 1, (SONNET, "medium"): 1, (OPUS, "medium"): 1, (HAIKU, "low"): 3})
 
     def test_with_cost_preferred_the_cheapest_start_and_the_choice_is_kept(self):
         self.task()
@@ -406,6 +416,7 @@ class StageTests(BenchCase):
     def test_a_model_that_crashes_does_not_hold_up_the_later_stages(self):
         self.task()
         self.assertEqual(self.play({OPUS: {"crash": True}}), {(SONNET, "low"): 3})
+        self.assertEqual(json.loads(self.bench("report", "--json"))["untested"], [FABLE, HAIKU])
 
     def test_one_available_model_still_gets_all_stages(self):
         self.task()
