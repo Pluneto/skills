@@ -66,19 +66,19 @@ Done when `bench validate` says every task is proven.
 Run `bench plan`. Then show, in this order and nothing more:
 
 - the tasks, one line each: kind, title, number of requirements, "made up" where it is;
-- what will run first, and the estimate for stage 1 and for all stages;
+- how it searches: the two fastest models at low effort first, one step up at a time only while nothing reaches 90 points, then repeats of the winner; with both of `bench plan`'s estimates, the likely one and the highest;
 - what checking and proving cost so far;
-- the limit you suggest: the all-stages estimate rounded up to the next $10. Say it is list price: on a subscription without paid credits it uses up the plan's limits, not money;
+- the limit you suggest: the likely estimate rounded up to the next $10. When the search has to go further, it pauses there and you ask again. Say it is list price: on a subscription without paid credits it uses up the plan's limits, not money;
 - when `bench check` said paid credits are possible: that the run stops as soon as an answer shows it used them, unless the user allows them here;
 - project hooks that will run outside the sandbox, when `bench plan` named any;
 - when the repository is public (`gh repo view --json visibility`), that committing `benchmark/` publishes the tasks.
 
-Ask one question: start with this limit, start with only stage 1, change something, or don't start. On a change, do it, prove again and ask again. On a no, keep the draft and stop.
+Ask one question: start with this limit, change something, or don't start. On a change, do it, prove again and ask again. On a no, keep the draft and stop.
 
 Done when the user has answered with a start or a no.
 
 ## 6. Start
 
-Run `bench run --limit <the approved limit>` in the background (add `--stage 1` when that was chosen), and `--allow-credits` only when the user said yes to paid credits. Then follow [the run skill](../run/SKILL.md) from its step 3.
+Run `bench run --limit <the approved limit>` in the background, with `--allow-credits` only when the user said yes to paid credits. Then follow [the run skill](../run/SKILL.md) from its step 3.
 
 Done when that skill's report is given.

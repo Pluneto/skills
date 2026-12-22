@@ -251,10 +251,11 @@ class PausingTests(BenchCase):
         self.script(attempt={"default": {"write": SOLVED}})
         self.bench("run", "--continue")
         self.assertEqual(json.loads(self.bench("plan", "--json"))["unfinished_left_usd"], 0)
-        self.assertEqual(sorted(r["model"] for r in self.results()), sorted(ALL))
+        self.assertEqual(sorted(r["model"] for r in self.results()), sorted([SONNET, OPUS]))
 
     def test_a_continued_run_keeps_the_approved_limit_and_what_was_spent(self):
         self.task()
+        self.task(name="two")
         self.assertIn("no earlier run", self.bench("run", "--continue", code=1))
         self.script(attempt={"default": {"write": SOLVED, "usd": 2}})
         self.bench("run", "--stage", "1", "--limit", "2.5", code=3)
@@ -274,6 +275,7 @@ class PausingTests(BenchCase):
 
     def test_the_spending_limit_stops_new_attempts(self):
         self.task()
+        self.task(name="two")
         self.script(attempt={"default": {"write": SOLVED, "usd": 2}})
         self.assertIn("spending limit of $2.50 reached", self.bench("run", "--stage", "1", "--limit", "2.5", code=3))
         self.assertLess(len(self.results()), 4)
@@ -329,37 +331,51 @@ class StageTests(BenchCase):
             count[key] = count.get(key, 0) + 1
         return count
 
-    def test_three_stages_narrow_down_to_repeats_of_three_setups(self):
+    def test_a_fast_setup_that_is_good_enough_ends_the_search(self):
         self.task()
-        count = self.play({HAIKU: {"seconds": 10}, SONNET: {"seconds": 50}, OPUS: {"seconds": 200}, FABLE: {"seconds": 300}})
-        self.assertEqual({key: n for key, n in count.items() if n == 1 and key[1] == "medium"},
-                         {(SONNET, "medium"): 1, (OPUS, "medium"): 1, (FABLE, "medium"): 1})
-        self.assertEqual({key[0] for key in count if key[1] in ("low", "high")}, {HAIKU, SONNET})
-        self.assertEqual(sorted(count.values()), [1, 1, 1, 1, 1, 3, 3, 3])
+        self.assertEqual(self.play({}), {(SONNET, "low"): 3, (OPUS, "low"): 3})
+        self.assertIn(f"already good enough: {FABLE}, {HAIKU}", (self.repo / "benchmark/REPORT.md").read_text())
 
-    def test_a_highest_quality_model_that_ranks_third_still_enters_stage_two(self):
-        self.task(requirements=[{"id": f"r{n}", "text": "x", "check": f"grep -q {n} answer.txt"} for n in range(9)] +
-                  [{"id": "last", "text": "x", "check": "grep -q 9 answer.txt"}], prove=False)
-        patch = self.repo / "benchmark/tasks/one/solution.patch"
-        patch.write_text(patch.read_text().replace("+good\ndiff", "+good 0123456789\ndiff", 1))
-        self.bench("validate")
-        near, full = {"answer.txt": "012345678"}, {"answer.txt": "0123456789"}
-        count = self.play({HAIKU: {"seconds": 10, "write": near}, SONNET: {"seconds": 50, "write": near},
-                           OPUS: {"seconds": 200, "write": full}, FABLE: {"seconds": 300, "write": {"answer.txt": "0"}}})
-        self.assertEqual({key[0] for key in count if key[1] in ("low", "high")}, {HAIKU, OPUS})
+    def test_it_steps_up_from_fast_to_slow_until_the_work_is_good_enough(self):
+        self.task()
+        count = self.play({"default": {}, HAIKU: {"write": SOLVED}})
+        self.assertEqual(count, {(SONNET, "low"): 1, (OPUS, "low"): 1, (SONNET, "medium"): 1, (HAIKU, "low"): 3})
+
+    def test_every_step_is_tried_when_nothing_is_good_enough(self):
+        self.task()
+        count = self.play({"default": {"write": {"answer.txt": "good"}}})
+        self.assertEqual(set(count), {(m, e) for m in ALL for e in ("low", "medium", "high")})
+        self.assertEqual(sorted(count.values()), [1] * 10 + [3, 3])
+
+    def test_a_lucky_first_run_is_found_out_and_the_search_goes_on(self):
+        self.task()
+        self.play({"default": {}, SONNET: {"write": SOLVED}})
+        path = self.repo / "benchmark/results.jsonl"
+        rows = self.results()
+        for row in [r for r in rows if r["model"] == SONNET][1:]:
+            row["score"] = 0
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        self.assertEqual(json.loads(self.bench("plan", "--json"))["setups"], {f"{SONNET} medium": 1})
+
+    def test_the_plan_names_the_likely_and_the_highest_cost(self):
+        self.task()
+        plan = json.loads(self.bench("plan", "--json"))
+        self.assertEqual(plan["setups"], {f"{SONNET} low": 1, f"{OPUS} low": 1})
+        self.assertLess(plan["usd"], plan["likely_usd"])
+        self.assertLess(plan["likely_usd"], plan["most_usd"])
 
     def test_a_new_model_runs_with_a_fresh_run_of_the_winner(self):
         for number in range(6):
             self.task(name=f"t{number}")
-        self.script(attempt={"default": {"write": SOLVED}, HAIKU: {"seconds": 10}})
+        self.script(attempt={"default": {"write": SOLVED}, SONNET: {"seconds": 10}})
         self.bench("run", "--stage", "1", "--limit", "500")
         self.script(attempt={"default": {"write": SOLVED}}, newest={"opus": "claude-opus-6"})
         plan = json.loads(self.bench("plan", "--json"))
-        self.assertEqual(plan["setups"], {"claude-opus-6 medium": 6, f"{HAIKU} medium": 6})
+        self.assertEqual(plan["setups"], {"claude-opus-6 low": 6, f"{SONNET} low": 6})
 
     def test_a_new_model_that_keeps_crashing_does_not_repeat_the_winner_for_ever(self):
         self.task()
-        self.script(attempt={"default": {"write": SOLVED}, HAIKU: {"seconds": 10}})
+        self.script(attempt={"default": {"write": SOLVED}, SONNET: {"seconds": 10}})
         self.bench("run", "--stage", "1", "--limit", "500")
         before = len(self.results())
         self.script(attempt={"default": {"write": SOLVED}, "claude-opus-6": {"crash": True}}, newest={"opus": "claude-opus-6"})
@@ -368,23 +384,21 @@ class StageTests(BenchCase):
 
     def test_a_pause_after_the_new_model_still_repeats_the_winner(self):
         self.task()
-        self.script(attempt={"default": {"write": SOLVED}, HAIKU: {"seconds": 10}})
+        self.script(attempt={"default": {"write": SOLVED}, SONNET: {"seconds": 10}})
         self.bench("run", "--stage", "1", "--limit", "500")
-        self.script(attempt={"default": {"write": SOLVED}, HAIKU: {"limited": True}}, newest={"opus": "claude-opus-6"})
+        self.script(attempt={"default": {"write": SOLVED}, SONNET: {"limited": True}}, newest={"opus": "claude-opus-6"})
         self.bench("run", "--stage", "1", "--limit", "500", code=3)
         self.script(attempt={"default": {"write": SOLVED}}, newest={"opus": "claude-opus-6"})
         self.bench("run", "--stage", "1", "--limit", "500")
-        self.assertEqual(sorted(r["model"] for r in self.results()), sorted([*ALL, HAIKU, "claude-opus-6"]))
+        self.assertEqual(sorted(r["model"] for r in self.results()), sorted([SONNET, OPUS, SONNET, "claude-opus-6"]))
 
     def test_a_model_that_crashes_does_not_hold_up_the_later_stages(self):
         self.task()
-        count = self.play({FABLE: {"crash": True}})
-        self.assertEqual(sorted(count.values())[-3:], [3, 3, 3])
-        self.assertNotIn(FABLE, {model for model, _ in count})
+        self.assertEqual(self.play({OPUS: {"crash": True}}), {(SONNET, "low"): 3})
 
     def test_one_available_model_still_gets_all_stages(self):
         self.task()
-        self.script(attempt={"default": {"write": SOLVED}}, unavailable=["sonnet", "opus", "fable"])
+        self.script(attempt={"default": {}}, unavailable=["sonnet", "opus", "fable"])
         out = self.bench("run", "--limit", "50")
         self.assertIn("left out: opus", out)
         self.assertEqual(sorted({(r["model"], r["effort"]) for r in self.results()}), [(HAIKU, e) for e in ("high", "low", "medium")])

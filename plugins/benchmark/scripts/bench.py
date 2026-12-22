@@ -38,9 +38,12 @@ DEFAULTS = {
     "known_models": [],
     "rematch": None,
 }
-GUESS_USD = {"haiku": 0.05, "sonnet": 0.40, "opus": 0.90, "fable": 1.80}
+STAGE_NAMES = {1: "start fast", 2: "step up", 3: "confirm", "extra": "asked for"}
+LADDER_EFFORTS = ("low", "medium", "high")
+GUESS_USD = {"haiku": 0.16, "sonnet": 0.62, "opus": 1.38, "fable": 2.38}
 GUESS_EFFORT = {"low": 0.6, "medium": 1.0, "high": 1.8, "xhigh": 3.0, "max": 5.0}
-GUESS_SECONDS = 300
+GUESS_SECONDS = {"haiku": 308, "sonnet": 200, "opus": 232, "fable": 320}
+GUESS_EFFORT_SECONDS = {"low": 0.75, "medium": 1.0, "high": 1.5, "xhigh": 2.5, "max": 4.0}
 JUDGE_USD = 0.06
 PROOF_USD = 0.35
 SHORT_CACHE = {"CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"}
@@ -887,12 +890,10 @@ def adjusted(rows):
     return rows, notes
 
 
-def table(rows, tasks, first_only=False):
+def table(rows, tasks):
     cells = {}
     for row in rows:
-        runs = cells.setdefault((row["model"], row["effort"]), {}).setdefault(row["task"], [])
-        if not (first_only and runs):
-            runs.append(row)
+        cells.setdefault((row["model"], row["effort"]), {}).setdefault(row["task"], []).append(row)
     ids = {t.id for t in tasks}
     full = {setup: runs for setup, runs in cells.items() if ids and ids <= set(runs)}
     partial = {setup: len(ids & set(runs)) for setup, runs in cells.items() if setup not in full and ids & set(runs)}
@@ -940,10 +941,13 @@ def rank(full, ids, config):
     return order
 
 
-def leaders(order):
-    best = max(order, key=lambda row: row["quality"])
-    others = [row for row in order[1:] if row is not best]
-    return ([order[0]] + ([best] if best is not order[0] else []) + others)[:2]
+def ladder(models):
+    rungs = sorted(((m, e) for m in models for e in LADDER_EFFORTS), key=lambda setup: expected([], *setup)[::-1])
+    return [setup for setup in rungs if setup[1] == "low"][:2], rungs
+
+
+def good_enough(full, ids, config):
+    return any(summarise(runs, ids)["quality"] >= 100 - config["quality_tie"] for runs in full.values())
 
 
 def rematch(config, tasks, rows, newcomers):
@@ -969,8 +973,10 @@ def missing_runs(config, tasks, rows, models, last_stage=3, broken=()):
         return [(m, e, i) for m, e in setups for i in ids if (m, e, i) not in broken
                 for _ in range(runs - count.get((m, e, i), 0))]
 
-    stage = lacking([(m, "medium") for m in models], 1)
-    newcomers = [cell for cell in stage if config["known_models"] and cell[0] not in config["known_models"]]
+    start, rungs = ladder(models)
+    fresh = [(m, "low") for m in models if config["known_models"] and m not in config["known_models"]]
+    stage = lacking([*start, *(setup for setup in fresh if setup not in start)], 1)
+    newcomers = [cell for cell in stage if cell[:2] in fresh]
     again = rematch(config, tasks, rows, newcomers)
     if again:
         setup = (again["model"], again["effort"])
@@ -979,17 +985,18 @@ def missing_runs(config, tasks, rows, models, last_stage=3, broken=()):
         return 1, stage
     if last_stage < 2:
         return 0, []
-    firsts, _ = table(rows, tasks, first_only=True)
-    medium = {s: r for s, r in firsts.items() if s[1] == "medium" and s[0] in models}
-    if not medium:
+    full, _ = table(rows, tasks)
+    full = {setup: runs for setup, runs in full.items() if setup[0] in models}
+    if not good_enough(full, ids, config):
+        for rung in rungs:
+            stage = lacking([rung], 1)
+            if stage:
+                return 2, stage
+    if last_stage < 3 or not full:
         return 0, []
-    stage = lacking([(row["model"], e) for row in leaders(rank(medium, ids, config)) for e in ("low", "high")], 1)
-    if stage:
-        return 2, stage
-    if last_stage < 3:
-        return 0, []
-    current = {s: r for s, r in firsts.items() if s[0] in models}
-    stage = lacking([(row["model"], row["effort"]) for row in rank(current, ids, config)[:3]], 3)
+    order = rank(full, ids, config)[:2]
+    level = max(summarise(runs, ids)["quality"] for runs in full.values()) - config["quality_tie"]
+    stage = lacking([(row["model"], row["effort"]) for row in order if row is order[0] or row["quality"] >= level], 3)
     return (3, stage) if stage else (0, [])
 
 
@@ -1013,8 +1020,8 @@ def expected(rows, model, effort):
     same = [r for r in rows if r["model"] == model and r["usd"] is not None]
     if same:
         return (statistics.mean(r["usd"] / GUESS_EFFORT[r["effort"]] for r in same) * GUESS_EFFORT[effort],
-                statistics.mean(r["seconds"] / GUESS_EFFORT[r["effort"]] for r in same) * GUESS_EFFORT[effort])
-    return GUESS_USD[line_of(model)] * GUESS_EFFORT[effort], GUESS_SECONDS * GUESS_EFFORT[effort]
+                statistics.mean(r["seconds"] / GUESS_EFFORT_SECONDS[r["effort"]] for r in same) * GUESS_EFFORT_SECONDS[effort])
+    return GUESS_USD[line_of(model)] * GUESS_EFFORT[effort], GUESS_SECONDS[line_of(model)] * GUESS_EFFORT_SECONDS[effort]
 
 
 def proven_tasks(project):
@@ -1048,14 +1055,20 @@ def estimate(project, rows, cells):
     return usd, sum(p[1] for p in pairs) / max(1, project.config["parallel"]) / 60
 
 
-def later_estimate(project, tasks, rows, models, stage):
-    if stage not in (1, 2):
-        return 0.0, 0.0
+def outlook(project, tasks, rows, models, stage, cells):
     ids = [t.id for t in tasks]
-    ranked = sorted(models, key=lambda m: -GUESS_USD[line_of(m)])[:2]
-    later = [(m, e, i) for m in ranked for e in ("low", "high") for i in ids] if stage == 1 else []
-    later += [(ranked[0], e, i) for e in ("low", "medium", "high") for i in ids for _ in (1, 2)] if ranked else []
-    return estimate(project, rows, later)
+
+    def twice(setups):
+        return [(m, e, i) for m, e in setups for i in ids for _ in (1, 2)]
+
+    likely = cells + (twice(sorted({cell[:2] for cell in cells})[:2]) if stage in (1, 2) else [])
+    full, _ = table(rows, tasks)
+    if stage not in (1, 2) or good_enough({s: r for s, r in full.items() if s[0] in models}, ids, project.config):
+        return estimate(project, rows, likely), estimate(project, rows, likely)
+    _, rungs = ladder(models)
+    have = {(r["model"], r["effort"], r["task"]) for r in rows} | set(cells)
+    most = cells + [(m, e, i) for m, e in rungs for i in ids if (m, e, i) not in have] + twice(rungs[-2:])
+    return estimate(project, rows, likely), estimate(project, rows, most)
 
 
 def hooks_of(project, tasks):
@@ -1090,14 +1103,14 @@ def command_plan(project, args):
     rows, _ = adjusted(usable(project, tasks, project.results()))
     stage, cells = planned(project.config, tasks, rows, models, setup, 3)
     usd, minutes = estimate(project, rows, cells)
-    later_usd, later_minutes = later_estimate(project, tasks, rows, models, stage)
+    likely, most = outlook(project, tasks, rows, models, stage, cells)
     setups = {}
     for model, effort, _ in cells:
         setups[f"{model} {effort}"] = setups.get(f"{model} {effort}", 0) + 1
     hooks = hooks_of(project, tasks)
     report = {"v": SCHEMA, "stage": stage, "attempts": len(cells), "setups": setups, "usd": round(usd, 2),
-              "minutes": round(minutes), "all_stages_usd": round(usd + later_usd, 2),
-              "all_stages_minutes": round(minutes + later_minutes), "models": models, "unavailable": gone,
+              "minutes": round(minutes), "likely_usd": round(likely[0], 2), "likely_minutes": round(likely[1]),
+              "most_usd": round(most[0], 2), "most_minutes": round(most[1]), "models": models, "unavailable": gone,
               "commits_since_setup": commits_since(project), "hooks_outside_sandbox": hooks,
               "unfinished_left_usd": round(last["limit"] - last["usd"], 2) if last.get("unfinished") else 0,
               "setup_cost_usd": round(project.spent, 2)}
@@ -1112,8 +1125,9 @@ def command_plan(project, args):
         say(f"stage {stage}: {len(cells)} attempts, about ${usd:.0f} list price and {minutes:.0f} minutes")
         for name, number in setups.items():
             say(f"  {name}: {number}")
-        if later_usd:
-            say(f"all stages, at most about: ${usd + later_usd:.0f} and {minutes + later_minutes:.0f} minutes")
+        say(f"in all, when that is good enough: about ${likely[0]:.0f} and {likely[1]:.0f} minutes")
+        if most > likely:
+            say(f"in all, when it must step up to the top: at most about ${most[0]:.0f} and {most[1]:.0f} minutes")
     say(f"project hooks, which run outside the sandbox: {', '.join(hooks) or 'none'}")
     say(f"checking and proving so far: ${project.spent:.2f} list price")
     return EXIT_OK
@@ -1259,8 +1273,8 @@ def mixed(cells):
 
 def settle(project, tasks, rows, models):
     config, ids = project.config, [t.id for t in tasks]
-    have = {(r["model"], r["task"]) for r in rows if r["effort"] == "medium"}
-    ready = [m for m in models if all((m, i) in have for i in ids)]
+    have = {(r["model"], r["task"]) for r in rows if r["effort"] == "low"}
+    ready = [m for m in models if not config["known_models"] or all((m, i) in have for i in ids)]
     known = sorted({*config["known_models"], *ready})
     if known != config["known_models"] or config["rematch"]:
         config.update(known_models=known, rematch=None)
@@ -1308,7 +1322,7 @@ def command_run(project, args):
         if redo:
             say(f"grading {len(redo)} saved attempts again")
             runner.work([(JUDGE_USD, lambda m=meta, r=raw: runner.finish(m, r)) for meta, raw in redo])
-        checked, told = {(m, "medium") for m in models}, set()
+        checked = {(m, "medium") for m in models}
         judged = {t.id for t in tasks if t.judged}
         while True:
             rows, _ = adjusted(usable(project, tasks, project.results()))
@@ -1333,15 +1347,14 @@ def command_run(project, args):
             if not cells:
                 continue
             usd, minutes = estimate(project, rows, cells)
-            say(f"stage {stage}: {len(cells)} attempts, about ${usd:.0f} and {minutes:.0f} minutes")
+            say(f"stage {stage}, {STAGE_NAMES[stage]}: {', '.join(sorted({f'{m} {e}' for m, e, _ in cells}))}; "
+                f"{len(cells)} attempts, about ${usd:.0f} and {minutes:.0f} minutes")
             runner.work([(expected(rows, m, e)[0] + (JUDGE_USD if i in judged else 0),
                           lambda m=m, e=e, i=i: runner.attempt(m, e, i)) for m, e, i in mixed(cells)])
-            if stage not in told:
-                told.add(stage)
-                summary = build_report(project, tasks)
-                write_report(project, summary)
-                if summary["ranking"]:
-                    say(f"after stage {stage}: {headline(summary)}")
+            summary = build_report(project, tasks)
+            write_report(project, summary)
+            if summary["ranking"]:
+                say(f"after stage {stage}: {headline(summary)}")
     except Paused as reason:
         pause = reason
         project.book["unfinished"] = not isinstance(reason, NeedsApproval)
@@ -1388,7 +1401,9 @@ def build_report(project, tasks):
         kinds[kind] = {"tasks": len(own), "setup": None if same or not clear else {"model": top["model"], "effort": top["effort"]}}
     unknown = [f"{r['task']} {r['model']} {r['effort']}: {', '.join(r['unknown'])}" for r in rows if r["unknown"]]
     batches = read_json(project.raw / "batches.json") or []
+    tried = {r["model"] for r in rows} if good_enough(full, ids, config) else set(config["known_models"])
     return {"v": SCHEMA, "at": now(), "ranking": order, "best_quality": best, "kinds": kinds,
+            "untested": [m for m in config["known_models"] if m not in tried],
             "incomplete": [{"model": m, "effort": e, "tasks": n, "of": len(ids)} for (m, e), n in sorted(partial.items())],
             "unknown": unknown, "made_up": [t.id for t in tasks if t.data.get("made_up")],
             "all_failed": all_failed, "all_alike": len(order) > 1 and min(r["quality"] for r in order) >= 95,
@@ -1429,6 +1444,9 @@ def report_text(summary):
     notes = []
     if summary["all_alike"]:
         notes.append("All setups score alike, so speed and price decided. Add harder tasks to see a difference in quality.")
+    if summary["untested"]:
+        notes.append(f"Not tested, because a faster setup is already good enough: {', '.join(summary['untested'])}. "
+                     "Test one with /benchmark:run and its name, such as /benchmark:run opus medium.")
     notes += [f"Incomplete, not ranked: {row['model']} {row['effort']} ({row['tasks']} of {row['of']} tasks)" for row in summary["incomplete"]]
     if summary["made_up"]:
         notes.append(f"Made-up tasks, replace them once the project has history: {', '.join(summary['made_up'])}")

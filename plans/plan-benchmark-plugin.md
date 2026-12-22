@@ -45,7 +45,7 @@
 | 4 | Scoring | Share of requirements met: a command where possible, else a blind judge that sees the real solution | Covers docs, skills and PowerShell; finer than pass/fail (user) |
 | 5 | Tie range | 10 points on quality | user |
 | 6 | Models | Newest Haiku, Sonnet, Opus and Fable | user |
-| 7 | Run size | Stage 1: every model at medium. Stage 2: low and high on the best two. Stage 3: closest three setups to 3 runs each | user |
+| 7 | Run size | Changed by the user on 2026-12-22 (first: every model at medium, then low and high on the best two, then three setups to 3 runs). Stage 1: the two fastest models at low effort. Stage 2: step up one setup at a time, fastest first, only while none is within the tie range of 100 points. Stage 3: the winner, and an equally good runner-up, to 3 runs each | user |
 | 8 | Where it lives | `benchmark/` in the project, raw output gitignored | user |
 | 9 | What uses the result | A report, plus an offered "which model for which work" block in CLAUDE.md | user |
 | 10 | Commands | `/benchmark:setup` (create, refresh, then start) and `/benchmark:run` (whatever is missing, then the ranking) | Two commands (user). The short names because Claude Code puts the plugin name in front |
