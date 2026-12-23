@@ -1,6 +1,6 @@
 ---
 name: research-this
-description: Research whether a question, topic or problem already has existing solutions or discussion (GitHub repos, packages, paid products, forum threads, guides, standards) and return an inline sourced evidence table with an Adopt / Extend / Build / Don't build verdict. Use whenever the user says "/research-this", "research this", "is there already a tool/library/service for...", "has anyone solved...", "what are the alternatives to...", "find prior art"; whenever an agent or another skill (plan-this, wayfinder) needs to know what already exists before deciding; and, outside an agreed plan, before writing a non-trivial tool, library or service from scratch. Runs without asking the user questions. Also answers how something specific behaves (an API, a standard, a tool's defaults) from primary sources, saved as a cited Markdown file, when asked for facts with sources or by a wayfinder research ticket. Not for long narrative reports or literature reviews (use deep-research).
+description: Find out what already exists for a need (tools, packages, products, discussions) and give a sourced Adopt / Extend / Build / Don't build verdict, or establish from primary sources how a specific thing behaves. Use when the user says "research this" or asks for existing tools, alternatives or prior art, when a decision or another skill needs that evidence, and, outside an agreed plan, before writing a non-trivial tool, library or service from scratch. Not for long narrative reports or literature reviews (use deep-research).
 compatibility: Needs web search and fetch. A sub-agent tool (the Agent tool in Claude Code) is optional; without it the skill researches directly.
 ---
 
@@ -34,7 +34,7 @@ Depth is the caller's, else **quick**; standard when the decision is costly or h
 - **Verify** as the table says. A verifier that has seen your conclusion grades generously: the deep verifier gets only URLs and claims.
 - Flag: no activity in 12 months, archived or abandoned projects, licence conflicts, pricing behind sales calls, anything you could not open.
 
-**Sub-agents** (standard and deep): start them together with self-contained briefs (need, constraints, decision, channel and phrasings, budget share, the fields above, the fence, "return a compact table plus notes, write no files", the web-content rules). Searching and reading is cheap work: give them the smallest model that reads well (on Claude, the Agent tool with model `haiku`). When a skill for starting child agents in this harness is installed, start them its way. Without sub-agents, do the channels yourself and say so under Gaps.
+**Sub-agents** (standard and deep): start them together with self-contained briefs (need, constraints, decision, channel and phrasings, budget share, the fields above, the fence, "return a compact table plus notes, write no files", the web-content rules). Searching and reading is cheap work: give them the model that the user's or project's rules name for such work, else the smallest that reads well (on Claude, the Agent tool with model `haiku`). When a skill for starting child agents in this harness is installed, start them its way. Without sub-agents, do the channels yourself and say so under Gaps.
 
 ## Verdict
 

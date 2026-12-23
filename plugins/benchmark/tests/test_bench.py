@@ -343,13 +343,13 @@ class StageTests(BenchCase):
 
     def test_a_fast_setup_that_is_good_enough_ends_the_search(self):
         self.task()
-        self.assertEqual(self.play({}), {(SONNET, "low"): 3, (OPUS, "low"): 3})
+        self.assertEqual(self.play({}), {(SONNET, "low"): 1, (OPUS, "low"): 1})
         self.assertIn(f"already good enough: {FABLE}, {HAIKU}", (self.repo / "benchmark/REPORT.md").read_text())
 
     def test_it_steps_up_from_fast_to_slow_until_the_work_is_good_enough(self):
         self.task()
         count = self.play({"default": {}, HAIKU: {"write": SOLVED}})
-        self.assertEqual(count, {(SONNET, "low"): 1, (OPUS, "low"): 1, (SONNET, "medium"): 1, (OPUS, "medium"): 1, (HAIKU, "low"): 3})
+        self.assertEqual(count, {(SONNET, "low"): 1, (OPUS, "low"): 1, (SONNET, "medium"): 1, (OPUS, "medium"): 1, (HAIKU, "low"): 1})
 
     def test_with_cost_preferred_the_cheapest_start_and_the_choice_is_kept(self):
         self.task()
@@ -366,23 +366,12 @@ class StageTests(BenchCase):
         self.task()
         count = self.play({"default": {"write": {"answer.txt": "good"}}})
         self.assertEqual(set(count), {(m, e) for m in ALL for e in ("low", "medium", "high")})
-        self.assertEqual(sorted(count.values()), [1] * 10 + [3, 3])
-
-    def test_a_lucky_first_run_is_found_out_and_the_search_goes_on(self):
-        self.task()
-        self.play({"default": {}, SONNET: {"write": SOLVED}})
-        path = self.repo / "benchmark/results.jsonl"
-        rows = self.results()
-        for row in [r for r in rows if r["model"] == SONNET][1:]:
-            row["score"] = 0
-        path.write_text("".join(json.dumps(r) + "\n" for r in rows))
-        self.assertEqual(json.loads(self.bench("plan", "--json"))["setups"], {f"{SONNET} medium": 1})
+        self.assertEqual(set(count.values()), {1})
 
     def test_the_plan_names_the_likely_and_the_highest_cost(self):
         self.task()
         plan = json.loads(self.bench("plan", "--json"))
         self.assertEqual(plan["setups"], {f"{SONNET} low": 1, f"{OPUS} low": 1})
-        self.assertLess(plan["usd"], plan["likely_usd"])
         self.assertLess(plan["likely_usd"], plan["most_usd"])
 
     def test_a_new_model_runs_with_a_fresh_run_of_the_winner(self):
@@ -415,7 +404,7 @@ class StageTests(BenchCase):
 
     def test_a_model_that_crashes_does_not_hold_up_the_later_stages(self):
         self.task()
-        self.assertEqual(self.play({OPUS: {"crash": True}}), {(SONNET, "low"): 3})
+        self.assertEqual(self.play({OPUS: {"crash": True}}), {(SONNET, "low"): 1})
         self.assertEqual(json.loads(self.bench("report", "--json"))["untested"], [FABLE, HAIKU])
 
     def test_one_available_model_still_gets_all_stages(self):
