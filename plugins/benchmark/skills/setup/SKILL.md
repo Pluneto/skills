@@ -66,7 +66,7 @@ Done when `bench validate` says every task is proven.
 Speed decides between equally good setups unless the user gave `--prefer cost` or said that cost matters more; then add `--prefer cost` to `bench plan` and `bench run`. Run `bench plan`. Then show, in this order and nothing more:
 
 - the tasks, one line each: kind, title, number of requirements, "made up" where it is;
-- how it searches: the two fastest models at low effort first (the two cheapest with `--prefer cost`), one step up at a time only while nothing reaches 90 points, then repeats of the winner; with both of `bench plan`'s estimates, the likely one and the highest;
+- how it searches: the two fastest models at low effort first (the two cheapest with `--prefer cost`), one step up at a time only while nothing reaches 90 points, each task once per setup; with both of `bench plan`'s estimates, the likely one and the highest;
 - what checking and proving cost so far;
 - the limit you suggest: the likely estimate rounded up to the next $10. When the search has to go further, it pauses there and you ask again. Say it is list price: on a subscription without paid credits it uses up the plan's limits, not money;
 - when `bench check` said paid credits are possible: that the run stops as soon as an answer shows it used them, unless the user allows them here;

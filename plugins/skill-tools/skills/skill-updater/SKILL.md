@@ -37,7 +37,7 @@ Delivery follows from this:
 |---|---|
 | Marketplace source repo (wins over any claude.ai copy, which is then stale) | `git pull`, edit it in the source repo, then commit and push only on the user's yes (step 6). |
 | Cloud (claude.ai), with or without a repo copy | Edit a working copy and deliver a downloadable `.skill` file (step 5). If a repo copy also exists, apply the same edit there directly so the two don't drift. |
-| Repository only | Edit it in place yourself. No `.skill` file needed. Don't commit or push unless asked. |
+| Repository only | Edit it in place yourself. No `.skill` file needed. Commit and push as the project's own rules say; without such a rule, only when asked. |
 | Neither found | Say so and ask where the skill is, or whether the user wants a new skill (that is skill-creator's job). |
 
 ### 3. Read before you edit

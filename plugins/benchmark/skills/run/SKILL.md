@@ -26,7 +26,7 @@ Done when you know what would run and what it would cost.
 
 ## 2. Agree on the limit
 
-Say what will run and why (first run, new model, new tasks, or the rest of an interrupted run), with `likely_usd`, and `most_usd` when it is higher: that is the cost when only the slowest setups are good enough. Ask one question: the limit, recommending `likely_usd` rounded up to the next $10. A limit the user gave with the command is that answer. Name `hooks_outside_sandbox` when there are any.
+Say what will run and why (first run, new model, new tasks, or the rest of an interrupted run), with `likely_usd`, and `most_usd` when it is higher: that is the cost when only the slowest setups are good enough. Give `likely_minutes` too. Ask one question: the limit, recommending `likely_usd` rounded up to the next $10. A limit the user gave with the command is that answer. Name `hooks_outside_sandbox` when there are any.
 
 Then run `bench run [model effort] --limit <limit>` in the background.
 
@@ -34,7 +34,7 @@ Done when it runs, or the user said no.
 
 ## 3. While it runs
 
-It starts with the two fastest models at low effort (the cheapest with `--prefer cost`), steps up one setup at a time while none reaches 90 points, then repeats the winner. It prints a line per attempt and an answer after each step. Pass on the first answer when it appears, marked as a first impression, and each step up in one line. Between those, stay quiet and leave the machine alone: other heavy work slows the attempts and spoils the times.
+It starts with the two fastest models at low effort (the cheapest with `--prefer cost`), and steps up one setup at a time while none reaches 90 points. Each setup does each task once. It prints a line per attempt and an answer after each step. Pass on the first answer when it appears, marked as a first impression, and each step up in one line. Between those, stay quiet and leave the machine alone: other heavy work slows the attempts and spoils the times.
 
 - **Exit 3** is a pause: the usage limit, the spending limit or paid credits. Everything is saved. Say which, and when it can continue: after a usage limit with `bench run --continue`, after a spending limit with a new limit from the user.
 - **Stopped from outside** (Claude Code ends a background command after about two hours, or the computer slept): run `bench run --continue` in the background without asking. It goes on with what is left of the approved limit.

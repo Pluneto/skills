@@ -30,7 +30,7 @@ DEFAULTS = {
     "quality_tie": 10,
     "prefer": "speed",
     "near_tie": 0.10,
-    "parallel": min(6, max(2, (os.cpu_count() or 4) // 2)),
+    "parallel": min(8, max(2, (os.cpu_count() or 4) * 2 // 3)),
     "minutes": 30,
     "check_minutes": 5,
     "attempt_cap_usd": 10,
@@ -39,14 +39,14 @@ DEFAULTS = {
     "known_models": [],
     "rematch": None,
 }
-STAGE_NAMES = {1: "start", 2: "step up", 3: "confirm", "extra": "asked for"}
+STAGE_NAMES = {1: "start", 2: "step up", "extra": "asked for"}
 PREFERENCES = ("speed", "cost")
 LADDER_EFFORTS = ("low", "medium", "high")
 GUESS_USD = {"haiku": 0.16, "sonnet": 0.61, "opus": 1.46, "fable": 2.37}
 GUESS_EFFORT = {"low": 0.86, "medium": 1.0, "high": 1.3, "xhigh": 2.0, "max": 3.0}
 GUESS_SECONDS = {"haiku": 308, "sonnet": 213, "opus": 241, "fable": 319}
 GUESS_EFFORT_SECONDS = {"low": 0.83, "medium": 1.0, "high": 1.35, "xhigh": 2.0, "max": 3.0}
-GRADING_SECONDS = 60
+GRADING_SECONDS = 35
 JUDGE_USD = 0.06
 PROOF_USD = 0.35
 SHORT_CACHE = {"CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"}
@@ -966,7 +966,7 @@ def rematch(config, tasks, rows, newcomers):
     return {"model": top["model"], "effort": top["effort"], "runs": {i: done.count(i) + 1 for i in ids}}
 
 
-def missing_runs(config, tasks, rows, models, last_stage=3, broken=()):
+def missing_runs(config, tasks, rows, models, last_stage=2, broken=()):
     ids = [t.id for t in tasks]
     count = {}
     for row in rows:
@@ -996,12 +996,7 @@ def missing_runs(config, tasks, rows, models, last_stage=3, broken=()):
             stage = lacking([rung], 1)
             if stage:
                 return 2, stage
-    if last_stage < 3 or not full:
-        return 0, []
-    order = rank(full, ids, config)[:2]
-    level = max(summarise(runs, ids)["quality"] for runs in full.values()) - config["quality_tie"]
-    stage = lacking([(row["model"], row["effort"]) for row in order if row is order[0] or row["quality"] >= level], 3)
-    return (3, stage) if stage else (0, [])
+    return 0, []
 
 
 def planned(config, tasks, rows, models, setup, last_stage, broken=()):
@@ -1061,18 +1056,13 @@ def estimate(project, rows, cells):
 
 def outlook(project, tasks, rows, models, stage, cells):
     ids = [t.id for t in tasks]
-
-    def twice(setups):
-        return [(m, e, i) for m, e in setups for i in ids for _ in (1, 2)]
-
-    likely = cells + (twice(sorted({cell[:2] for cell in cells})[:2]) if stage in (1, 2) else [])
+    likely = estimate(project, rows, cells)
     full, _ = table(rows, tasks)
     if stage not in (1, 2) or good_enough({s: r for s, r in full.items() if s[0] in models}, ids, project.config):
-        return estimate(project, rows, likely), estimate(project, rows, likely)
+        return likely, likely
     _, rungs = ladder(models, project.config["prefer"])
     have = {(r["model"], r["effort"], r["task"]) for r in rows} | set(cells)
-    most = cells + [(m, e, i) for m, e in rungs for i in ids if (m, e, i) not in have] + twice(sorted(rungs, key=lambda setup: expected([], *setup)[0])[-2:])
-    return estimate(project, rows, likely), estimate(project, rows, most)
+    return likely, estimate(project, rows, cells + [(m, e, i) for m, e in rungs for i in ids if (m, e, i) not in have])
 
 
 def hooks_of(project, tasks):
@@ -1106,15 +1096,14 @@ def command_plan(project, args):
     if not models:
         raise Problem(f"no model is available, so nothing can run: {'; '.join(gone)}")
     rows, _ = adjusted(usable(project, tasks, project.results()))
-    stage, cells = planned(project.config, tasks, rows, models, setup, 3)
-    usd, minutes = estimate(project, rows, cells)
+    stage, cells = planned(project.config, tasks, rows, models, setup, 2)
     likely, most = outlook(project, tasks, rows, models, stage, cells)
     setups = {}
     for model, effort, _ in cells:
         setups[f"{model} {effort}"] = setups.get(f"{model} {effort}", 0) + 1
     hooks = hooks_of(project, tasks)
-    report = {"v": SCHEMA, "stage": stage, "attempts": len(cells), "setups": setups, "usd": round(usd, 2),
-              "minutes": round(minutes), "likely_usd": round(likely[0], 2), "likely_minutes": round(likely[1]),
+    report = {"v": SCHEMA, "stage": stage, "attempts": len(cells), "setups": setups,
+              "likely_usd": round(likely[0], 2), "likely_minutes": round(likely[1]),
               "most_usd": round(most[0], 2), "most_minutes": round(most[1]), "models": models, "unavailable": gone,
               "commits_since_setup": commits_since(project), "hooks_outside_sandbox": hooks,
               "unfinished_left_usd": round(last["limit"] - last["usd"], 2) if last.get("unfinished") else 0,
@@ -1127,10 +1116,9 @@ def command_plan(project, args):
     if not cells:
         say("nothing is missing; run report to see the ranking")
     else:
-        say(f"stage {stage}: {len(cells)} attempts, about ${usd:.0f} list price and {minutes:.0f} minutes")
+        say(f"stage {stage}: {len(cells)} attempts, about ${likely[0]:.0f} list price and {likely[1]:.0f} minutes")
         for name, number in setups.items():
             say(f"  {name}: {number}")
-        say(f"in all, when that is good enough: about ${likely[0]:.0f} and {likely[1]:.0f} minutes")
         if most > likely:
             say(f"in all, when it must step up to the top: at most about ${most[0]:.0f} and {most[1]:.0f} minutes")
     say(f"project hooks, which run outside the sandbox: {', '.join(hooks) or 'none'}")
@@ -1546,7 +1534,7 @@ def parser():
     run.add_argument("setup", nargs="*", metavar="MODEL EFFORT")
     run.add_argument("--limit", type=float, help="list-price dollars this run may use")
     run.add_argument("--continue", dest="go_on", action="store_true", help="go on with the last approved run and what is left of its limit")
-    run.add_argument("--stage", type=int, choices=(1, 2, 3), default=3, help="last stage to run (default 3)")
+    run.add_argument("--stage", type=int, choices=(1, 2), default=2, help="last stage to run (default 2)")
     run.add_argument("--allow-credits", action="store_true", help="allow paid usage credits")
     run.add_argument("--prefer", choices=PREFERENCES, help=prefer_help)
     run.set_defaults(call=command_run)

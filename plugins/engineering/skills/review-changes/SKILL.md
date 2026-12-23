@@ -20,7 +20,7 @@ Tickets live where `docs/agents/issue-tracker.md` says. Without it, look for loc
 
 The fixed point is whatever the caller passed or the user said (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If neither gave one, ask for it.
 
-Capture the diff command once. When `git status --porcelain` is empty, it is `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). When the tree has uncommitted work (build-this leaves its changes uncommitted), run `git add -N .` so untracked files show up, and use `git diff $(git merge-base <fixed-point> HEAD)`: the merge-base against the working tree, committed and uncommitted changes together. Pass that exact command to both sub-agents. Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
+Capture the diff command once. When `git status --porcelain` is empty, it is `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). When the tree has uncommitted work (build-this leaves its changes uncommitted), run `git add -N -- <paths>` on the untracked files that belong to the change, by name, so they show up in the diff (name in the report any untracked file you left out), and use `git diff $(git merge-base <fixed-point> HEAD)`: the merge-base against the working tree, committed and uncommitted changes together. Pass that exact command to both sub-agents. Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
 
 Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the captured diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
 
