@@ -30,7 +30,7 @@ Show the four points and the rewritten goal as visible reply text, then ask whet
 
 ## 2. Every decision is the user's, or an accepted default
 
-Run **interview** with the accepted goal as its root, the decisions already settled (the user's, a wayfinder map's), and these plan rules:
+Run **interview** with the accepted goal as its root, the decisions already settled, and these plan rules:
 
 - Options among existing things (a provider, a library) come with researched facts; plain facts are your lookups, never questions.
 - Code is planned to follow KISS, and SOLID for object-oriented code: a standing constraint, recorded once, no question spent.
@@ -41,7 +41,6 @@ Around it:
 
 - **Skills.** Run **use-available-skills** for the planning phase before the interview, and once milestones are known in record-only mode for the build phase, copying its reason lines into the plan unchanged. Its advice shapes your recommendations; the user is never asked which skills to use. Missing: write "not checked" on every Skills line.
 - **Design.** For a goal with users, a UI, a bot, a backend or an API, run the design skills when available before the first round: **product-context** in Draft mode when the repo has no `PRODUCT.md` or the goal changes who the product is for, then **design-review** on the accepted goal. They write nothing. Their Open questions become interview decisions with their recommended options; their Decisions for the plan shape yours; design-review's Checks for Done when go into the milestones that build what it reviewed, and a drafted PRODUCT.md becomes the first milestone ("Apply PRODUCT.md from Decisions #<n>", Skills: product-context).
-- **A map.** A goal from a wayfinder map keeps the map's decisions: plan only the gaps and cite the map.
 
 **Milestones.** A milestone is a deliverable the user could check or demo on its own. A simple goal is one. Add another only for work that needs its own Done-when check, different skills, or an earlier deliverable to exist. The builder owns the route, so a milestone states its outcome, its Done when and what constrains it; steps are hints for a builder who wants them.
 
@@ -52,7 +51,7 @@ Around it:
 
 ## 4. The user chose what happens next
 
-Ask: **Build it now** (inside a project where the work can be done), **Save a Markdown plan** (the work happens elsewhere or later), or **Save the plan, then build**. For work spanning several sessions or parallel agents, add that `/to-tickets` splits a saved plan into tickets. To build, invoke **build-this** with the saved plan's path and let it take over; without it, save the plan and say so.
+Ask: **Build it now** (inside a project where the work can be done), **Save a Markdown plan** (the work happens elsewhere or later), or **Save the plan, then build**. To build, invoke **build-this** with the saved plan's path and let it take over; without it, save the plan and say so.
 
 ## Saving
 
@@ -71,4 +70,4 @@ Ask: **Build it now** (inside a project where the work can be done), **Save a Ma
 
 - Read each issue with its comments. One without the draft label is not a draft: say so and plan it only if the user insists.
 - Drafts sharing a goal get one plan with the lowest number as parent; unrelated groups are planned one after another. Show the grouping above the deepened goal. Where a group's drafts differ in priority or milestone, ask which the parent takes (recommend the highest priority and the parent's own milestone).
-- After the plain yes, per group: save the plan file, post it as a comment on the parent (`gh issue comment <parent> --body-file <plan file>`), set the chosen priority label and milestone, swap the draft label for the planned label, then make each other draft a sub-issue of the parent, remove its draft label and close it with the comment `planned in #<parent>`. Then name `/to-tickets <parent>` as the multi-session route.
+- After the plain yes, per group: save the plan file, post it as a comment on the parent (`gh issue comment <parent> --body-file <plan file>`), set the chosen priority label and milestone, swap the draft label for the planned label, then make each other draft a sub-issue of the parent, remove its draft label and close it with the comment `planned in #<parent>`. Then name `/build-this <parent>` as the next step.

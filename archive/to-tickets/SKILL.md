@@ -2,6 +2,8 @@
 name: to-tickets
 description: Break a saved plan, a planned issue, a spec, or the current conversation into tracer-bullet tickets, each declaring its blocking edges, as local files under plans/ or issues on the repo's tracker. For work that spans sessions or parallel agents.
 disable-model-invocation: true
+metadata:
+  internal: true
 ---
 
 # To Tickets

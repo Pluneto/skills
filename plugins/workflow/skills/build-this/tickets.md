@@ -1,6 +1,6 @@
 # Working tickets and issues
 
-Tickets come from /to-tickets as local files (`plans/<feature>/tickets/`) or GitHub issues, or are issues the user names (`build 12 14`, issue URLs, or `milestone "<name>"`: its open issues with the agent or human label, `gh issue list --milestone "<name>" --state open --limit 1000 --json number,title,labels`; a source issue holding tickets has neither label). Work them by `docs/agents/issue-tracker.md` (Claim, Release, Priority), or without it by the defaults in [no-tracker-doc.md](no-tracker-doc.md). Each ticket is a milestone; its acceptance criteria are its Done when.
+Tickets are local files (`plans/<feature>/tickets/`) or GitHub issues, or are issues the user names (`build 12 14`, issue URLs, or `milestone "<name>"`: its open issues with the agent or human label, `gh issue list --milestone "<name>" --state open --limit 1000 --json number,title,labels`; a source issue holding tickets has neither label). Work them by `docs/agents/issue-tracker.md` (Claim, Release, Priority), or without it by the defaults in [no-tracker-doc.md](no-tracker-doc.md). Each ticket is a milestone; its acceptance criteria are its Done when.
 
 - **Read** each ticket whole (the file, or `gh issue view <n> --comments`), plus the plan or parent issue it was split from.
 - **Drafts and planned issues.** A draft-labelled issue is never built: leave it out and point to `/plan-this issues <n>`. A planned issue is a plan file: build it from its plan comment (the one holding `Created <date> with /plan-this`), with `Fixes #<n>` in the PR.

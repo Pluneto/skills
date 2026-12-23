@@ -1,7 +1,7 @@
 {
   "name": "workflow",
-  "version": "2.3.5",
-  "description": "Plan, build and research goals end to end, in any repo or harness: plan-this, interview, build-this, research-this, review-this, use-available-skills, wayfinder, to-tickets, plus handoff, to-questionnaire, wizard and the which-skill router.",
+  "version": "3.0.0",
+  "description": "Plan, build and research goals end to end, in any repo or harness: plan-this, interview, build-this, research-this, review-this, use-available-skills, plus wizard and the which-skill router.",
   "author": {
     "name": "Pluneto"
   },
@@ -10,15 +10,11 @@
   "repository": "https://github.com/Pluneto/skills",
   "skills": [
     "./skills/build-this",
-    "./skills/handoff",
     "./skills/interview",
     "./skills/plan-this",
     "./skills/research-this",
     "./skills/review-this",
-    "./skills/to-questionnaire",
-    "./skills/to-tickets",
     "./skills/use-available-skills",
-    "./skills/wayfinder",
     "./skills/which-skill",
     "./skills/wizard"
   ]

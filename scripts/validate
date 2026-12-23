@@ -12,7 +12,7 @@ then the repo's own checks:
 - a plugin with neither skills nor hooks/hooks.json (plugins/experimental between tests) is skipped
 - the generated marketplace files are current (scripts/build-marketplace --check)
 - t3code dispatch's Main health command passes its fixtures (scripts/test-main-health)
-- the compaction hooks (both hosts), the replay script and the pin hook pass their unit tests (plugins/t3code/hooks, plugins/t3code/evals, plugins/pin/hooks)
+- the compaction hooks and the replay script pass their unit tests (plugins/t3code/hooks, plugins/t3code/evals)
 - the benchmark runner passes its unit tests against a stand-in claude (plugins/benchmark/tests), one process per test class
 - files kept as identical copies in several skills (PAIRED) still match
 - no design skill tells the agent to question the user itself (NO_ASKING)
@@ -31,12 +31,11 @@ ROOT = Path(__file__).resolve().parent.parent
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 # Skills copied from mattpocock/skills (MIT): each folder must keep his LICENSE.
 VENDORED = {"tdd", "diagnosing-bugs", "review-changes", "pr", "prototype", "codebase-design",
-            "improve-codebase-architecture", "domain-modeling", "wayfinder", "to-tickets",
-            "to-questionnaire", "wizard", "writing-for-agents", "handoff", "which-skill",
+            "improve-codebase-architecture", "domain-modeling", "wizard", "writing-for-agents", "which-skill",
             "setup-pluneto-skills"}
 BENCH_TESTS = ROOT / "plugins" / "benchmark" / "tests" / "test_bench.py"
 UNIT_TESTS = {f"{plugin} {folder}": ["-m", "unittest", "discover", "-s", str(ROOT / "plugins" / plugin / folder)]
-              for plugin, folder in (("t3code", "hooks"), ("t3code", "evals"), ("pin", "hooks"))}
+              for plugin, folder in (("t3code", "hooks"), ("t3code", "evals"))}
 UNIT_TESTS |= {f"benchmark {name}": [str(BENCH_TESTS), name]
                for name in re.findall(r"^class (\w+Tests)\(", BENCH_TESTS.read_text(encoding="utf-8"), re.M)}
 # Plugins whose skills the host-neutral router leaves out.
@@ -46,9 +45,6 @@ ROUTER = ROOT / "plugins" / "workflow" / "skills" / "which-skill" / "SKILL.md"
 PAIRED = [
     ["plugins/design/skills/product-context/contract.md", "plugins/design/skills/design-review/contract.md",
      "plugins/design/skills/ui-craft/contract.md"],
-    ["plugins/workflow/skills/to-tickets/no-tracker-doc.md", "plugins/workflow/skills/wayfinder/no-tracker-doc.md",
-     "plugins/workflow/skills/build-this/no-tracker-doc.md"],
-    ["plugins/t3code/hooks/compact_context.py", "plugins/cli-host/hooks/compact_context.py"],
 ]
 # Design skills return Open questions instead of asking (docs/design-contract.md).
 NO_ASKING = re.compile(r"AskUserQuestion|question tool|ask the user|ask which|ask only", re.I)

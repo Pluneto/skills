@@ -7,3 +7,7 @@ To restore a skill: `git mv archive/<name> plugins/<plugin>/skills/<name>`, remo
 | Skill | Archived | Was in | Why |
 |---|---|---|---|
 | solve-this | 2026-11-16 | workflow 1.15.1 | Autopilot wrapper over plan-this and build-this; build-this now owns the build itself |
+| to-questionnaire | 2026-12-23 | workflow 2.3.5 | Not used |
+| handoff | 2026-12-23 | workflow 2.3.5 | Not used |
+| to-tickets | 2026-12-23 | workflow 2.3.5 | Not used. Restoring also needs the pointers to it in plan-this, which-skill and the tracker docs |
+| wayfinder | 2026-12-23 | workflow 2.3.5 | Not used. Restoring also needs its labels and the "Wayfinding operations" section in the tracker docs |
