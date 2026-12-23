@@ -9,7 +9,7 @@ Interview the user relentlessly until every decision is either answered or liste
 
 ## Input from a caller
 
-A calling skill (plan-this, build-this, wayfinder) may pass:
+A calling skill (plan-this, build-this) may pass:
 
 - the **root**: the goal, idea or open decisions the tree hangs off. Called directly, the root is what the user wants stress-tested.
 - **settled decisions**: fixed. They never come back as questions.

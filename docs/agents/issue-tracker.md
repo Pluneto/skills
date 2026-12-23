@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Tickets and wayfinder maps for this repo live as GitHub issues. Plans stay as files under `plans/`. Use the `gh` CLI for every operation; it infers the repo from `git remote -v`.
+Tickets for this repo live as GitHub issues. Plans stay as files under `plans/`. Use the `gh` CLI for every operation; it infers the repo from `git remote -v`.
 
 ## Labels
 
@@ -8,21 +8,16 @@ Skills name a **role**; apply the label in the "Label in this repo" column.
 
 | Role | Default label | Label in this repo | Meaning (read by) |
 |---|---|---|---|
-| map | `wayfinder:map` | `wayfinder:map` | A wayfinder map issue (wayfinder) |
-| research | `wayfinder:research` | `wayfinder:research` | Wayfinder ticket: find something out (wayfinder) |
-| prototype | `wayfinder:prototype` | `wayfinder:prototype` | Wayfinder ticket: a throwaway build that answers a question (wayfinder) |
-| interview | `wayfinder:interview` | `wayfinder:interview` | Wayfinder ticket: the user decides (wayfinder) |
-| task | `wayfinder:task` | `wayfinder:task` | Wayfinder ticket: a piece of work on the way (wayfinder) |
-| agent | `ready-for-agent` | `ready-for-agent` | Fully specified; an agent can build it unattended (to-tickets, build-this, dispatch) |
-| human | `ready-for-human` | `ready-for-human` | Needs the user: a console step, a decision, a physical action (to-tickets, build-this, dispatch) |
+| agent | `ready-for-agent` | `ready-for-agent` | Fully specified; an agent can build it unattended (build-this, dispatch) |
+| human | `ready-for-human` | `ready-for-human` | Needs the user: a console step, a decision, a physical action (build-this, dispatch) |
 | claim | `in-progress` | `in-progress` | A worker holds this ticket (Claim, Release, dispatch's stale-claim list) |
 | decision | `needs-decision` | `needs-decision` | A worker parked this ticket on a question only the user can answer (dispatch's workers) |
-| draft | `draft` | `draft` | A rough note or idea, not yet planned. No agent builds, claims, tickets or dispatches it (plan-this, to-tickets, build-this, dispatch) |
-| planned | `planned` | `planned` | plan-this planned it; it waits for `/to-tickets` or build-this (plan-this, to-tickets, build-this) |
-| high | `priority:high` | `priority:high` | Address immediately: worked first, listed first (to-tickets, build-this, dispatch, wayfinder) |
-| low | `priority:low` | `priority:low` | Do whenever: worked last. No priority label means normal (to-tickets, build-this, dispatch, wayfinder) |
+| draft | `draft` | `draft` | A rough note or idea, not yet planned. No agent builds, claims or dispatches it (plan-this, build-this, dispatch) |
+| planned | `planned` | `planned` | plan-this planned it; it waits for build-this (plan-this, build-this) |
+| high | `priority:high` | `priority:high` | Address immediately: worked first, listed first (build-this, dispatch) |
+| low | `priority:low` | `priority:low` | Do whenever: worked last. No priority label means normal (build-this, dispatch) |
 
-Every ticket from to-tickets carries exactly one of the agent and human labels.
+Every ticket carries exactly one of the agent and human labels.
 
 ## Issue types
 
@@ -36,7 +31,7 @@ Skills name a **role**; set the type in the "Type in this repo" column. With `Is
 | feature | `Feature` | `Feature` |
 | task | `Task` | `Task` |
 
-Which type an issue gets: a to-tickets ticket, per ticket: bug when it fixes wrong behaviour, feature when it adds behaviour, else task. Wayfinder maps and tickets and dispatch's Batch issue: task. `Main is red`: bug, plus the high label.
+Which type an issue gets: a ticket: bug when it fixes wrong behaviour, feature when it adds behaviour, else task. Dispatch's Batch issue: task. `Main is red`: bug, plus the high label.
 
 ## Conventions
 
@@ -58,11 +53,11 @@ Which type an issue gets: a to-tickets ticket, per ticket: bug when it fixes wro
 
 When the user says "note this idea" (or "jot this down"): file an issue with the draft label, a type (task unless it is plainly a bug or a feature), and any priority they name. Nothing more.
 
-Flow: `draft` → `/plan-this issues <n…>` → `planned` → `/to-tickets <n>` → tickets as sub-issues of `<n>`. Agents never build, claim, ticket or dispatch a `draft` issue; point to `/plan-this issues <n>` instead.
+Flow: `draft` → `/plan-this issues <n…>` → `planned` → `/build-this <n>`. Agents never build, claim or dispatch a `draft` issue; point to `/plan-this issues <n>` instead.
 
 ## Claim
 
-One way to hold a ticket, used by every skill and worker (wayfinder too). Labels have no compare-and-set, so the **claim comment** decides, not the label: the earliest `claimed by` comment since the last `released:` comment wins. Only comments from the owner, members and collaborators count, so outsiders on a public repo can neither claim nor release.
+One way to hold a ticket, used by every skill and worker. Labels have no compare-and-set, so the **claim comment** decides, not the label: the earliest `claimed by` comment since the last `released:` comment wins. Only comments from the owner, members and collaborators count, so outsiders on a public repo can neither claim nor release.
 
 **Winner command** (prints the winning claim's URL, or an empty line when the ticket is free):
 
@@ -101,18 +96,8 @@ Read by a parallel-worker skill (dispatch in the `t3code` plugin) and by the wor
 
 ## When a skill says "publish to the issue tracker"
 
-Create a GitHub issue. A to-tickets ticket gets the agent or human label; a wayfinder ticket gets the label of its type instead. Both get a type as in **Issue types**.
+Create a GitHub issue. A ticket gets the agent or human label and a type as in **Issue types**.
 
 ## When a skill says "fetch the relevant ticket"
 
 Read it as in **Read an issue**.
-
-## Wayfinding operations
-
-Used by `/wayfinder`. The map is one issue with child issues as tickets.
-
-- **Map**: an issue with the map label (`gh issue create --label "<map label>"`).
-- **Child ticket**: a sub-issue of the map, with the label of its type (research, prototype, interview, task).
-- **Frontier**: the map's open children with no open blocker (see **Count open blockers**, or every issue in the `Blocked by` line is closed) and no live claim (the winner command prints an empty line); high first, then normal, then low, map order within each.
-- **Claim**: as in **Claim**, the session's first write; then `gh issue edit <n> --add-assignee @me` so the issue shows who drives it.
-- **Resolve**: `gh issue comment <n> --body "<answer>"`, `gh issue close <n>`, `gh issue comment <n> --body "released: resolved"`, then append a context pointer (gist + link) to the map's Decisions so far.

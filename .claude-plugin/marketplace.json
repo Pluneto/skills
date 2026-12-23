@@ -12,11 +12,6 @@
       "description": "Find out which Claude model and effort level works best on this project's own tasks: /benchmark:setup drafts and proves tasks from the project's history and starts, /benchmark:run fills in what is missing (a new model, new tasks) and ranks by quality, then speed, then cost (or cost first with --prefer cost). Linux and WSL2."
     },
     {
-      "name": "cli-host",
-      "source": "./plugins/cli-host",
-      "description": "Plain Claude Code CLI host hooks: past 250k tokens of context, the agent saves its live-state file and ends its turn with a /compact line, which the hook types itself inside tmux when the input box is empty (else the user runs it); the summary rules and the state re-injection after a compaction work as in t3code."
-    },
-    {
       "name": "design",
       "source": "./plugins/design",
       "description": "Design skills that fit the workflow plugin: product-context (who it is for), design-review (shape and critique) and ui-craft (build the UI)."
@@ -25,11 +20,6 @@
       "name": "engineering",
       "source": "./plugins/engineering",
       "description": "Engineering practice: tdd, diagnosing-bugs, review-changes, pr, prototype, and codebase design and domain modelling (codebase-design, improve-codebase-architecture, domain-modeling). Adapted from mattpocock/skills (MIT)."
-    },
-    {
-      "name": "pin",
-      "source": "./plugins/pin",
-      "description": "Thread pin: a line that is exactly #pin pins the rest of that message word for word, and the pinned text is re-injected after every compaction of that thread. #unpin clears it."
     },
     {
       "name": "setup",
@@ -49,7 +39,7 @@
     {
       "name": "workflow",
       "source": "./plugins/workflow",
-      "description": "Plan, build and research goals end to end, in any repo or harness: plan-this, interview, build-this, research-this, review-this, use-available-skills, wayfinder, to-tickets, plus handoff, to-questionnaire, wizard and the which-skill router."
+      "description": "Plan, build and research goals end to end, in any repo or harness: plan-this, interview, build-this, research-this, review-this, use-available-skills, plus wizard and the which-skill router."
     }
   ]
 }
