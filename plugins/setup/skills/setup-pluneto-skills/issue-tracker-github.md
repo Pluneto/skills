@@ -31,7 +31,7 @@ Skills name a **role**; set the type in the "Type in this repo" column. With `Is
 | feature | `Feature` | `Feature` |
 | task | `Task` | `Task` |
 
-Which type an issue gets: a ticket: bug when it fixes wrong behaviour, feature when it adds behaviour, else task. Dispatch's Batch issue: task. `Main is red`: bug, plus the high label.
+Which type an issue gets: a ticket is a bug when it fixes wrong behaviour, a feature when it adds behaviour, else a task. Dispatch's Batch issue: task. `Main is red`: bug, plus the high label.
 
 ## Conventions
 

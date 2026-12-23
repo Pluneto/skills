@@ -32,6 +32,7 @@ UPDATED_CHARS = 80             # header fields are cut too, so the header always
 PLAN_PATH_CHARS = 1000
 TAIL_CHUNK = 64 * 1024         # first read from the end of the transcript; doubles until a usage line is found
 SAFE_SESSION_ID = re.compile(r"^[\w.-]+$")
+
 PRECOMPACT_TEXT = """\
 The orchestrator's live-state file {path} is re-attached after this compaction, so the summary need not copy it. When writing the summary:
 - Where the conversation records something newer than that file's `Updated:` time ({updated}) - a child started or reported, a PR merged, a question answered, a new rule - keep that newer fact explicitly.
@@ -43,6 +44,7 @@ Context is {tokens} tokens: compact now, at this turn boundary. Do these in orde
 1. Rewrite the live-state file {path} so it holds everything you still need (keep its first two lines, `Updated:` and `Plan:`, with a fresh time). Only its first 9,000 characters come back after the compaction: put the facts you act on first, and move how-you-work text that the plan or a skill already holds out of it.
 2. Call t3_thread_send with threadId "{thread}", mode "queue", and message "/compact " followed by a one-line focus (the plan path, the current milestone, your next action).
 3. End your turn with no further tool calls."""
+
 
 def git_dirs(cwd):
     """The repository's common git dir, then this worktree's own git dir (the pre-1.2.0 place)."""
@@ -164,8 +166,6 @@ def nudge_threshold():
 
 
 def on_pre_compact(data, state, marker):
-    if not state.is_file():
-        return ""
     return PRECOMPACT_TEXT.format(path=state, updated=field(state.read_text(errors="replace"), "Updated")[:UPDATED_CHARS] or "unknown")
 
 
@@ -173,8 +173,6 @@ def on_session_start(data, state, marker):
     if data.get("source", "compact") != "compact":
         return ""
     marker.unlink(missing_ok=True)
-    if not state.is_file():
-        return ""
     return json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart",
                                               "additionalContext": inject_text(state)}}, ensure_ascii=False)
 

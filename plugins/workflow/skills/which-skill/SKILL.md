@@ -16,7 +16,7 @@ A **flow** is a path through the skills. Most work travels the **main flow**; **
 2. **Design** (design) runs inside the flow on goals with users, a UI, a bot or an API. While planning, plan-this runs **product-context** (drafts `PRODUCT.md`: the repo's ranked user-types with MoSCoW needs under permanent IDs; converts a legacy `UX/User_Types.md`) and **design-review** (critiques backend, API contracts, UI and accessibility, UX copy, chat bots, user-type coverage); their Open questions join the interview and their checks land in the milestones' Done when. While building, use-available-skills matches **ui-craft** (UI that looks deliberate: theme first, states, accessibility, no AI-generated tells) to UI milestones. Each also runs alone, e.g. `/design:design-review` on any plan or system.
 3. **Branch: is this a multi-session build?**
    - **No** (the usual case) → **`/build-this`** works the plan milestone by milestone; it owns the build: it chooses its own route and delegation, logs progress in the plan file so long builds can resume, and interviews you before the next milestone only when a deviation needs a decision that is yours.
-   - **Yes** → **`/build-this`** works the saved plan across them, resuming from its Build log. Tickets you write yourself work too: build-this takes them in blocker order, and running them **in parallel** is a host plugin's job (see Host plugins).
+   - **Yes** → **`/build-this`** works the saved plan across sessions, resuming from its Build log. Tickets you write yourself work too: build-this takes them in blocker order, and running them **in parallel** is a host plugin's job (see Host plugins).
 4. While building, code gets written test-first with **tdd** (engineering) when the milestone calls for it, and build-this closes with **review-changes** (engineering): a two-axis review (Standards from `CODING_STANDARDS.md`, Spec from the plan or ticket) of the diff, and for builds where a miss is costly **review-this** (workflow): a reviewer from the other provider grills the build against the plan, round after round until it approves. Use **`/review-changes`** on its own to review any branch or PR since a fixed point. **pr** (engineering) shapes the PR body when the work goes up as a pull request.
 5. **`/reflect`** (skill-tools) closes the loop, in the same session: it finds what caused friction and applies up to five lean fixes to notes, skills, checks or coding standards, so the next build starts further ahead.
 
@@ -54,7 +54,7 @@ A **flow** is a path through the skills. Most work travels the **main flow**; **
 
 ## Phase boundaries
 
-At the boundary between two phases (planning → building, building → review) choose: continue, `/clear`, a summary file (ask for one), a subagent, or `/compact`, in that order of preference. Read [PHASE-BOUNDARIES.md](PHASE-BOUNDARIES.md) for the ordered questions. Within one long build, build-this can keep context small by giving each milestone a fresh sub-agent; it also offers a handoff file at each check-in.
+At the boundary between two phases (planning → building, building → review) choose: continue, `/clear`, a summary file (ask for one), a subagent, or `/compact`, in that order of preference. Read [PHASE-BOUNDARIES.md](PHASE-BOUNDARIES.md) for the ordered questions. Within one long build, build-this can keep context small by giving each milestone a fresh sub-agent.
 
 ## Host plugins
 

@@ -41,17 +41,17 @@
 
 ## Steps
 
-### M1: the six are gone and nothing points to them (one PR, ready to merge)
+### M1: the six are gone and nothing points to them (one PR, ready to merge)  ✔
 
-- [ ] `git mv` the four skill folders (with LICENSE and agents/) to `archive/`; add `metadata.internal: true`; add four rows to `archive/README.md` (the wayfinder row says restoring also needs its tracker-doc sections and labels).
-- [ ] `git rm -r plugins/pin plugins/cli-host`.
-- [ ] `t3code` hook: remove the cli host from `hooks/compact_context.py` (tmux typing, `~/.claude/live-state` fallback, `--host`), the `--host t3` argument from `hooks.json`, and the cli tests from `test_compact_context.py`. T3 behaviour must not change: keep the t3 tests (including the no-typing case in `AutoCompactTests`, if it survives only as a cli-class test, move it) apart from dropping the argument; split `test_without_thread_id_is_silent_on_t3_and_nudges_on_cli` so its T3 silence assertion stays and its cli assertion goes. Check `evals/compaction_replay.py` and its test still pass.
-- [ ] `scripts/validate`: drop the four names from `VENDORED`, `pin` hooks from `UNIT_TESTS`, the `no-tracker-doc.md` and `compact_context.py` groups from `PAIRED`, and fix the docstring.
-- [ ] Workflow skills: `which-skill/SKILL.md` and `PHASE-BOUNDARIES.md`, `plan-this` (lines on to-tickets and wayfinder maps, including the draft-issues flow), `interview` (caller list), `build-this/tickets.md` and `no-tracker-doc.md`.
-- [ ] Tracker docs: `docs/agents/issue-tracker.md` and setup's `issue-tracker-github.md` / `issue-tracker-local.md`: remove wayfinder labels and "Wayfinding operations"; reword to-tickets mentions; draft flow becomes `draft` -> `/plan-this issues` -> `planned` -> `/build-this`.
-- [ ] `setup-pluneto-skills/SKILL.md`: the plugin list, the `workflow:handoff` example (use another user-invoked skill), repair check 14.
-- [ ] `README.md` (intro, plugin table, main flow, Scripts, licence line), `CLAUDE.md` workflow list, `workflow` plugin.json description.
-- [ ] `scripts/bump workflow major`, `scripts/bump t3code minor`, `scripts/bump setup`; `scripts/build-marketplace`.
+- [x] `git mv` the four skill folders (with LICENSE and agents/) to `archive/`; add `metadata.internal: true`; add four rows to `archive/README.md` (the wayfinder row says restoring also needs its tracker-doc sections and labels).
+- [x] `git rm -r plugins/pin plugins/cli-host`.
+- [x] `t3code` hook: remove the cli host from `hooks/compact_context.py` (tmux typing, `~/.claude/live-state` fallback, `--host`), the `--host t3` argument from `hooks.json`, and the cli tests from `test_compact_context.py`. T3 behaviour must not change: keep the t3 tests (including the no-typing case in `AutoCompactTests`, if it survives only as a cli-class test, move it) apart from dropping the argument; split `test_without_thread_id_is_silent_on_t3_and_nudges_on_cli` so its T3 silence assertion stays and its cli assertion goes. Check `evals/compaction_replay.py` and its test still pass.
+- [x] `scripts/validate`: drop the four names from `VENDORED`, `pin` hooks from `UNIT_TESTS`, the `no-tracker-doc.md` and `compact_context.py` groups from `PAIRED`, and fix the docstring.
+- [x] Workflow skills: `which-skill/SKILL.md` and `PHASE-BOUNDARIES.md`, `plan-this` (lines on to-tickets and wayfinder maps, including the draft-issues flow), `interview` (caller list), `build-this/tickets.md` and `no-tracker-doc.md`.
+- [x] Tracker docs: `docs/agents/issue-tracker.md` and setup's `issue-tracker-github.md` / `issue-tracker-local.md`: remove wayfinder labels and "Wayfinding operations"; reword to-tickets mentions; draft flow becomes `draft` -> `/plan-this issues` -> `planned` -> `/build-this`.
+- [x] `setup-pluneto-skills/SKILL.md`: the plugin list, the `workflow:handoff` example (use another user-invoked skill), repair check 14.
+- [x] `README.md` (intro, plugin table, main flow, Scripts, licence line), `CLAUDE.md` workflow list, `workflow` plugin.json description.
+- [x] `scripts/bump workflow major`, `scripts/bump t3code minor`, `scripts/bump setup`; `scripts/build-marketplace`.
 **Done when:** all checks under "How we'll know it worked" hold and the PR's CI is green.
 
 **Skills:**
@@ -72,3 +72,7 @@
 - **A planned issue can no longer reach `dispatch`** without hand-written tickets. Accepted (decision 1).
 - **Removing cli code could change T3 behaviour.** Mitigation: the existing t3 tests stay and must pass.
 - **Assumption:** no other machine of the user's runs `pin` or `cli-host`.
+
+## Build log
+
+- M1 the six are gone (main session): check pass - `scripts/validate` ok (8 targets), t3 hook and replay tests pass, search shows only the README licence line, 8 workflow skills; deviations: the cli-only no-typing test was removed with the typing code, review leftovers fixed (dead file checks, unreachable tracker question, stale handoff-file sentence); owed: user merges the PR; skills: writing-for-agents: stale lines cut whole, pr: Merge Danger section
