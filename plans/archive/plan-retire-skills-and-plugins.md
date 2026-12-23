@@ -58,9 +58,9 @@
 - `skill-tools:writing-for-agents` - Need: rewording agent-read skills and tracker docs after removing four skills; Provides: its pruning and single-source checks (delete whole stale sentences, state the positive route); Without it: leftover "no longer use X" wording or half-deleted lines that send an agent to a missing command.
 - `engineering:pr` - Need: a PR that deletes two plugins and four commands from a public marketplace; Provides: the Merge Danger section (door and blast radius); Without it: the PR omits what breaks for existing installs.
 
-### M2: the wayfinder labels are gone (after the user merges)
+### M2: the wayfinder labels are gone (after the user merges)  ✔
 
-- [ ] For each of `wayfinder:map|research|prototype|interview|task`, re-check `gh issue list -R Pluneto/skills --state all --label <label>` and `gh pr list -R Pluneto/skills --state all --label <label>` both succeed and return nothing, then `gh label delete <label> -R Pluneto/skills --yes`. A label whose check fails or finds a match is left, and the milestone is reported blocked.
+- [x] For each of `wayfinder:map|research|prototype|interview|task`, re-check `gh issue list -R Pluneto/skills --state all --label <label>` and `gh pr list -R Pluneto/skills --state all --label <label>` both succeed and return nothing, then `gh label delete <label> -R Pluneto/skills --yes`. A label whose check fails or finds a match is left, and the milestone is reported blocked.
 
 **Done when:** `gh api --paginate repos/Pluneto/skills/labels --jq '.[].name'` succeeds and prints no `wayfinder:` name.
 
@@ -76,3 +76,4 @@
 ## Build log
 
 - M1 the six are gone (main session): check pass - `scripts/validate` ok (8 targets), t3 hook and replay tests pass, search shows only the README licence line, 8 workflow skills; deviations: the cli-only no-typing test was removed with the typing code, review leftovers fixed (dead file checks, unreachable tracker question, stale handoff-file sentence); owed: user merges the PR; skills: writing-for-agents: stale lines cut whole, pr: Merge Danger section
+- M2 the wayfinder labels are gone (main session): check pass - no wayfinder: name in the paginated label list; deviations: none; owed: none; skills: none
