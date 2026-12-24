@@ -8,6 +8,6 @@ Installed here:
 - `setup`: setup-pluneto-skills
 - `skill-tools`: reflect, skill-ozempic, skill-updater, writing-for-agents
 - `t3code`: dispatch, t3-orchestration
-- `workflow`: build-this, interview, plan-this, research-this, review-this, use-available-skills, which-skill, wizard
+- `workflow`: build-this, interview, option-debate, plan-this, research-this, review-this, use-available-skills, which-skill, wizard
 
 Plans go in `plans/`, finished ones in `plans/archive/`. Missing or stale skills: run `/setup:setup-pluneto-skills repair`.

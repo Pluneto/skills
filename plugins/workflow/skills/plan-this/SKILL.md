@@ -7,9 +7,9 @@ description: Turn any goal into a deep, agreed implementation plan. First deepen
 
 Turn a goal into a plan that is **deeper, not bigger**: researched before anything is decided, agreed by the user decision by decision, and complete enough that a builder with none of this conversation can own it.
 
-This skill only plans. Exploring read-only is yours to do freely; the only things written are the saved plan, temp files for research and review, and the tracker writes under **Draft issues**. It needs **research-this** and **interview** (possibly prefixed, such as `workflow:`): when either is missing, say which and stop.
+This skill only plans. Exploring read-only is yours to do freely; the only things written are the saved plan, temp files for research and review, and the tracker writes under **Draft issues**. It needs **research-this**, **interview** and **option-debate** (possibly prefixed, such as `workflow:`): when any is missing, say which and stop.
 
-The plan is agreed when four things have happened, in this order. How you get through each is your call.
+The plan is agreed when five things have happened, in this order. How you get through each is your call.
 
 **Unattended** (the caller says there is no user to ask): every question and confirmation below is answered with its recommended option and recorded as an *unattended default*, the review runs without asking, and the plan is saved and handed to whoever called. A goal with two readings that lead to completely different work is planned on the likelier one, with the other named first among the plan's assumptions.
 
@@ -28,10 +28,32 @@ Rewrite the goal as one short paragraph asking for exactly that, keeping every r
 
 Show the four points and the rewritten goal as visible reply text, then ask whether to plan for this deeper version, with the rewritten goal inside the question (a question card can cover text the user never read). Revise until they accept.
 
-## 2. Every decision is the user's, or an accepted default
+## 2. The goal is broken into steps and classified
+
+Once the goal is accepted, break it into steps that each produce a clear result.
+
+**Debate the open ones.** For each step that is a decision or research question, run **option-debate** on it. Record the chosen option and the rejected ones in the Decisions table. Its recommendation is the recommended option in the interview below, not a settled choice. Run it in full, every lens and then the debate: never ask it to run lean or cap its workers. Put related decisions into one run to save cost.
+
+**Classify every work item** as below, and check the classes again once the milestones are known. Each work item is a milestone or a part of one. Mode says how it runs:
+
+- **sequential:** the lead does it, in order.
+- **subagent:** focused work that only needs the result, such as a search, a single-file check or a review that reports back.
+- **agent team:** work where teammates must discuss or challenge each other, such as competing hypotheses, a multi-lens review, or a change across frontend, backend and tests.
+
+**Parallel rules:**
+
+- No two parallel workers edit the same file.
+- Three to five teammates per team.
+- Five or six self-contained tasks per teammate.
+- Each teammate gets full context in its spawn prompt, because it does not inherit the lead's conversation.
+- Use a team only when parallel work clearly saves time.
+- Items that don't depend on each other and own different files are **subagent** (or **agent team**) items, not sequential. Compare each pair by its own dependencies and files; that other items share files is no reason. An item that has its own code and its own tests is always big enough to hand over. Only a few-line edit stays sequential. This covers both items of such a pair, not just the one handed over first.
+
+## 3. Every decision is the user's, or an accepted default
 
 Run **interview** with the accepted goal as its root, the decisions already settled, and these plan rules:
 
+- Ask the user only for facts that are costly to guess. State every other assumption in the plan.
 - Options among existing things (a provider, a library) come with researched facts; plain facts are your lookups, never questions.
 - Code is planned to follow KISS, and SOLID for object-oriented code: a standing constraint, recorded once, no question spent.
 - Keep a list of what only the user can supply (accounts, keys, real content, sign-offs, physical actions), each marked *needed early* or *can wait*.
@@ -44,12 +66,12 @@ Around it:
 
 **Milestones.** A milestone is a deliverable the user could check or demo on its own. A simple goal is one. Add another only for work that needs its own Done-when check, different skills, or an earlier deliverable to exist. The builder owns the route, so a milestone states its outcome, its Done when and what constrains it; steps are hints for a builder who wants them.
 
-## 3. The plan survived an outside read and the user's confirmation
+## 4. The plan survived an outside read and the user's confirmation
 
 - **Independent review.** With **review-this** available, have another model review the plan before the user confirms it, without asking; skip it only when the user said to. Write the draft in the Saving format to `plan.md` in a fresh `mktemp -d` and pass it as an explicit plan target with the user's original request as the intent. Verify its report before trusting it. A finding that needs a decision goes back to the interview for that branch only. A fix that adds work the accepted goal doesn't need is scope creep: undo it. At most two reviews; what stays open goes under Risks.
-- **Confirmation.** Summarise in plain, scannable language: the deepened goal, every decision with its choice, the milestones with their checks and skills, how success is checked overall, the main risks, and what the review changed. Ask "Does this match what you want?" as the only question in its call. Any change, however small, reopens the affected branches and then this summary. Only a plain yes moves on.
+- **Confirmation.** Summarise in plain, scannable language: the deepened goal, every decision with its choice, the milestones with their checks and skills, which work runs in parallel and each team's token cost, how success is checked overall, the main risks, and what the review changed. Ask "Does this match what you want?" as the only question in its call. Any change, however small, reopens the affected branches and then this summary. Only a plain yes moves on.
 
-## 4. The user chose what happens next
+## 5. The user chose what happens next
 
 Ask: **Build it now** (inside a project where the work can be done), **Save a Markdown plan** (the work happens elsewhere or later), or **Save the plan, then build**. To build, invoke **build-this** with the saved plan's path and let it take over; without it, save the plan and say so.
 
@@ -61,6 +83,11 @@ Ask: **Build it now** (inside a project where the work can be done), **Save a Ma
 - **How we'll know it worked:** the outside checks.
 - **Decisions:** a table of #, Decision, Choice, Why; then accepted defaults.
 - **Needs from you:** *needed early* items with the milestone needing each; *can wait* items with the placeholder used meanwhile.
+- **Work plan:** a table of the steps from section 2, with exactly these five columns (any number goes inside the Step cell), then the expected token cost of each agent team (an estimate, labelled as one; "no teams" if none).
+
+  | Step | Mode | Owner files | Depends on | Check that proves it is done |
+  |---|---|---|---|---|
+
 - **Steps:** the milestones, each with its outcome, optional checkbox hints, a **Done when** check that names the command or observation, and a **Skills:** line (exact name, plus the path for a skill that exists only on disk, with its Need / Provides / Without it reason; or "none fit"; or "not checked").
 - **Risks and assumptions:** each risk with its mitigation, and assumptions still to confirm in the real world.
 

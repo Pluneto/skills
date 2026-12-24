@@ -26,7 +26,7 @@ A generic reason, one that restates the description, or a Provides that conflict
 Limits:
 
 - A planning phase takes only skills about planning, design decisions or review; skills that build or produce files wait for the build phase.
-- Leave out plan-this, build-this, research-this, interview, review-changes, review-this and this skill (no routing in circles), skills whose main job is to question the user, skills with `disable-model-invocation: true`, skills for a file format the deliverable doesn't use, and skills already loaded this session (except in record-only mode).
+- Leave out plan-this, build-this, research-this, interview, option-debate, review-changes, review-this and this skill (no routing in circles), skills whose main job is to question the user, skills with `disable-model-invocation: true`, skills for a file format the deliverable doesn't use, and skills already loaded this session (except in record-only mode).
 - At most 3 per phase or milestone, a ceiling and not a target. A skill the user names needs no reason and doesn't count.
 - The user's instructions, then the agreed plan, then a skill's guidance. Unattended or called by another skill, a loaded skill never questions the user and never overrides the caller's rules.
 
