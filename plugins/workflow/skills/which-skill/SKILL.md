@@ -12,7 +12,7 @@ A **flow** is a path through the skills. Most work travels the **main flow**; **
 
 ## The main flow: goal → shipped (workflow, design, engineering)
 
-1. **`/plan-this`** (workflow) deepens the goal the way a top professional would, researches what already exists (research-this), interviews you over a design tree (interview), has another provider review the plan unless you said to skip it (review-this), and ends with a plan of milestones and checks: saved as a file, handed straight to build-this, or both.
+1. **`/plan-this`** (workflow) deepens the goal the way a top professional would, researches what already exists (research-this), debates the open design decisions (option-debate), interviews you over a design tree (interview), has another provider review the plan unless you said to skip it (review-this), and ends with a plan of milestones and checks: saved as a file, handed straight to build-this, or both.
 2. **Design** (design) runs inside the flow on goals with users, a UI, a bot or an API. While planning, plan-this runs **product-context** (drafts `PRODUCT.md`: the repo's ranked user-types with MoSCoW needs under permanent IDs; converts a legacy `UX/User_Types.md`) and **design-review** (critiques backend, API contracts, UI and accessibility, UX copy, chat bots, user-type coverage); their Open questions join the interview and their checks land in the milestones' Done when. While building, use-available-skills matches **ui-craft** (UI that looks deliberate: theme first, states, accessibility, no AI-generated tells) to UI milestones. Each also runs alone, e.g. `/design:design-review` on any plan or system.
 3. **Branch: is this a multi-session build?**
    - **No** (the usual case) → **`/build-this`** works the plan milestone by milestone; it owns the build: it chooses its own route and delegation, logs progress in the plan file so long builds can resume, and interviews you before the next milestone only when a deviation needs a decision that is yours.
@@ -37,6 +37,7 @@ A **flow** is a path through the skills. Most work travels the **main flow**; **
 ## Standalone (workflow)
 
 - **interview**: the design-tree interview on its own. Say "grill me" on any plan, decision or idea, with or without a repo.
+- **option-debate**: compare options for a choice whose answer isn't obvious: parallel agents generate them from different angles, then argue them.
 - **review-this**: grill a diff, plan or implementation with another model (Codex from Claude, Claude from Codex), round after round until it approves. review-changes is the one-pass review.
 - **wizard**: for steps only a human can take (provisioning, credentials, CI secrets, a third-party dashboard): an interactive bash script that walks through them. The agent reaches for it when it hits such a wall.
 - **use-available-skills**: decides, on evidence, which other skills are worth loading for a task. plan-this and build-this run it themselves.

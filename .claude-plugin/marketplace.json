@@ -39,7 +39,7 @@
     {
       "name": "workflow",
       "source": "./plugins/workflow",
-      "description": "Plan, build and research goals end to end, in any repo or harness: plan-this, interview, build-this, research-this, review-this, use-available-skills, plus wizard and the which-skill router."
+      "description": "Plan, build and research goals end to end, in any repo or harness: plan-this, interview, option-debate, build-this, research-this, review-this, use-available-skills, plus wizard and the which-skill router."
     }
   ]
 }

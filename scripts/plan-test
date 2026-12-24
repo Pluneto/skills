@@ -1,0 +1,332 @@
+#!/usr/bin/env python3
+"""End-to-end test of workflow:plan-this followed by workflow:build-this.
+
+Runs both unattended with `claude -p --plugin-dir plugins/workflow` in a scratch
+project, with the shell sandboxed, then checks the plan and the built result.
+The interview and agent teams need an interactive session and are not covered.
+
+Usage: scripts/plan-test [--case single|multi] [--plugin DIR] [--budget 25] [--model M] [--dir DIR] [--stage all|plan|build|check]
+The project and transcripts stay in DIR (a new temp directory by default).
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PLUGIN = ROOT / "plugins" / "workflow"
+TOOLS = "Bash Read Write Edit Glob Grep Skill Agent WebSearch WebFetch"
+SETTINGS = {"sandbox": {"enabled": True, "autoAllowBashIfSandboxed": True,
+                        "allowUnsandboxedCommands": False}}
+GOAL = ("Add two features to this bookmarks CLI: a `search <words>` command over titles, URLs and notes "
+        "that ranks the best matches first, and an `export` command that writes all bookmarks to a file "
+        "other tools can import. Standard library only. Cover both with tests.")
+MULTI_GOAL = ("Add user accounts to this notes service: sign up and log in in the API, a login page in the web "
+              "client, each user sees only their own notes, and a command-line tool that exports one user's notes. "
+              "Standard library only. Cover it all with tests.")
+MULTI_APP = {
+    "server.py": '''import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import store
+
+WEB = Path(__file__).parent / "web"
+
+
+class Handler(BaseHTTPRequestHandler):
+    def reply(self, status, body, kind="application/json"):
+        self.send_response(status)
+        self.send_header("Content-Type", kind)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path == "/notes":
+            self.reply(200, json.dumps(store.all_notes()).encode())
+        elif self.path == "/":
+            self.reply(200, (WEB / "index.html").read_bytes(), "text/html")
+        else:
+            self.reply(404, b"{}")
+
+    def do_POST(self):
+        if self.path != "/notes":
+            return self.reply(404, b"{}")
+        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        store.add_note(data["text"])
+        self.reply(201, b"{}")
+
+
+if __name__ == "__main__":
+    ThreadingHTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
+''',
+    "store.py": '''import os
+import sqlite3
+
+
+def connect():
+    db = sqlite3.connect(os.environ.get("NOTES_DB", "notes.db"))
+    db.execute("create table if not exists notes (id integer primary key, text text not null)")
+    return db
+
+
+def add_note(text):
+    with connect() as db:
+        db.execute("insert into notes (text) values (?)", (text,))
+
+
+def all_notes():
+    with connect() as db:
+        return [{"id": i, "text": t} for i, t in db.execute("select id, text from notes")]
+''',
+    "web/index.html": '''<!doctype html>
+<title>Notes</title>
+<ul id="notes"></ul>
+<form id="add"><input name="text" required><button>Add</button></form>
+<script src="app.js"></script>
+''',
+    "web/app.js": '''async function show() {
+  const notes = await (await fetch("/notes")).json();
+  document.getElementById("notes").replaceChildren(...notes.map(n => {
+    const li = document.createElement("li");
+    li.textContent = n.text;
+    return li;
+  }));
+}
+document.getElementById("add").onsubmit = async e => {
+  e.preventDefault();
+  await fetch("/notes", {method: "POST", body: JSON.stringify({text: e.target.text.value})});
+  e.target.reset();
+  show();
+};
+show();
+''',
+    "README.md": "# notes\n\nA small notes service. `python3 server.py`, then open http://127.0.0.1:8000.\n"
+                 "Tests: `python3 -m unittest`.\n",
+}
+UNATTENDED = " This run is unattended: there is no user to ask."
+APP = {
+    "bookmarks.py": '''import argparse
+import json
+import os
+from pathlib import Path
+
+DB = Path(os.environ.get("BOOKMARKS_DB", "bookmarks.json"))
+
+
+def load():
+    return json.loads(DB.read_text()) if DB.exists() else []
+
+
+def save(items):
+    DB.write_text(json.dumps(items, indent=2))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="bookmarks")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    add = sub.add_parser("add")
+    add.add_argument("url")
+    add.add_argument("title")
+    add.add_argument("--note", default="")
+    sub.add_parser("list")
+    args = ap.parse_args(argv)
+    items = load()
+    if args.cmd == "add":
+        items.append({"url": args.url, "title": args.title, "note": args.note})
+        save(items)
+    else:
+        for item in items:
+            print(f"{item['title']}  {item['url']}")
+
+
+if __name__ == "__main__":
+    main()
+''',
+    "README.md": "# bookmarks\n\nA single-user bookmarks CLI. `python3 bookmarks.py add URL TITLE`, `list`.\n"
+                 "Tests: `python3 -m unittest`.\n",
+}
+CASES = {"single": (GOAL, APP), "multi": (MULTI_GOAL, MULTI_APP)}
+MODES = ("sequential", "subagent", "agent team")
+
+
+def scaffold(project, app):
+    project.mkdir(parents=True)
+    for name, text in app.items():
+        (project / name).parent.mkdir(exist_ok=True)
+        (project / name).write_text(text)
+    git = ["git", "-C", str(project), "-c", "user.name=test", "-c", "user.email=test@example.invalid"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "commit", "-qm", "start"], check=True)
+
+
+def claude(args, work, stage, prompt):
+    cmd = ["claude", "-p", "--plugin-dir", str(PLUGIN), "--add-dir", str(PLUGIN),
+           "--output-format", "stream-json", "--verbose", "--strict-mcp-config",
+           "--permission-mode", "acceptEdits", "--allowedTools", TOOLS,
+           "--settings", json.dumps(SETTINGS), "--max-budget-usd", str(args.budget)]
+    if args.model:
+        cmd += ["--model", args.model]
+    with (work / f"{stage}.jsonl").open("w") as out:
+        subprocess.run(cmd, input=prompt, text=True, stdout=out, cwd=work / "project")
+
+
+def events(work, stage):
+    path = work / f"{stage}.jsonl"
+    for line in path.read_text().splitlines() if path.exists() else []:
+        try:
+            yield json.loads(line)
+        except json.JSONDecodeError:
+            continue
+
+
+def transcript(work, stage):
+    """Return (skills called, tool names, loaded skill directories, final event)."""
+    skills, tools, dirs, final = [], [], [], {}
+    for event in events(work, stage):
+        if event.get("type") == "result":
+            final = event
+        content = event.get("message", {}).get("content", [])
+        for block in content if isinstance(content, list) else []:
+            if block.get("type") == "tool_use":
+                tools.append(block["name"])
+                if block["name"] == "Skill":
+                    skills.append(str(block["input"].get("skill", "")).split(":")[-1])
+            elif block.get("type") == "text":
+                dirs += re.findall(r"Base directory for this skill: (\S+)", block.get("text", ""))
+    return skills, tools, dirs, final
+
+
+def debate_workers(work):
+    """Agents the lead started between the first option-debate call and the next skill."""
+    count, inside = 0, False
+    for event in events(work, "plan"):
+        if event.get("parent_tool_use_id") or event.get("type") != "assistant":
+            continue
+        for block in event["message"]["content"]:
+            if block.get("type") != "tool_use":
+                continue
+            if block["name"] == "Skill":
+                if inside:
+                    return count
+                inside = str(block["input"].get("skill", "")).endswith("option-debate")
+            elif inside and block["name"] == "Agent":
+                count += 1
+    return count
+
+
+def clashes(rows):
+    """Parallel rows with the same "depends on" that own the same file."""
+    parallel = [(r[0], set(re.findall(r"[\w./-]+\.\w+", r[2])), r[3].lower())
+                for r in rows if len(r) == 5 and not r[1].strip("*` ").lower().startswith("sequential")]
+    return [(a[0], b[0], sorted(a[1] & b[1])) for i, a in enumerate(parallel)
+            for b in parallel[i + 1:] if a[2] == b[2] and a[1] & b[1]]
+
+
+def table_after(text, heading):
+    """Rows (lists of cells) of the first Markdown table after `heading`."""
+    start = text.find(heading)
+    rows = []
+    for line in text[start:].splitlines() if start >= 0 else []:
+        if line.strip().startswith("|"):
+            rows.append([c.strip() for c in line.strip().strip("|").split("|")])
+        elif rows:
+            break
+    return [r for r in rows if not all(set(c) <= set("-: ") for c in r)]
+
+
+def check_plan(work):
+    skills, tools, dirs, final = transcript(work, "plan")
+    project = work / "project"
+    plans = sorted(project.glob("plans/**/plan-*.md"))
+    text = plans[0].read_text() if plans else ""
+    rows = table_after(text, "Work plan")
+    header, body = (rows[0], rows[1:]) if rows else ([], [])
+    yield "run finished without error", final.get("subtype") == "success" and not final.get("is_error"), final.get("subtype")
+    yield "plan-this loaded from this checkout", all(d.startswith(str(PLUGIN)) for d in dirs if "plan-this" in d or "option-debate" in d), dirs
+    yield "one plan file saved", len(plans) == 1, plans
+    yield "option-debate ran", "option-debate" in skills, skills
+    yield "option-debate used its four lenses", debate_workers(work) >= 4, f"{debate_workers(work)} workers"
+    yield "no question to the user", "AskUserQuestion" not in tools, None
+    yield "work plan has the five columns", len(header) == 5, header
+    bad = [r[1] for r in body if len(r) == 5 and not r[1].strip("*` ").lower().startswith(MODES)]
+    yield "every work item has a known mode", bool(body) and not bad, bad
+    yield "no two parallel rows share a file", not clashes(body), clashes(body)
+    if (work / "case").read_text().strip() == "multi":
+        side_by_side = [r for r in body if len(r) == 5 and not r[1].strip("*` ").lower().startswith("sequential")
+                        and "review" not in r[0].lower()]
+        yield "independent build work marked parallel", len(side_by_side) >= 2, [r[:4] for r in body]
+    yield "token cost or 'no teams' stated", bool(re.search(r"no teams|teams: none|token", text[text.find("Work plan"):], re.I)), None
+    yield "rejected options recorded", bool(re.search(r"reject", text, re.I)), None
+
+
+def check_build(work):
+    _, tools, dirs, final = transcript(work, "build")
+    project = work / "project"
+    archived = list(project.glob("plans/archive/plan-*.md"))
+    open_plans = list(project.glob("plans/plan-*.md"))
+    text = (archived or open_plans)[0].read_text() if archived or open_plans else ""
+    tests = subprocess.run([sys.executable, "-m", "unittest"], cwd=project, capture_output=True, text=True)
+    ran = re.search(r"Ran (\d+) test", tests.stderr)
+    helped = subprocess.run([sys.executable, "bookmarks.py", "--help"], cwd=project, capture_output=True, text=True).stdout
+    yield "run finished without error", final.get("subtype") == "success" and not final.get("is_error"), final.get("subtype")
+    yield "build-this loaded from this checkout", all(d.startswith(str(PLUGIN)) for d in dirs if "build-this" in d), dirs
+    yield "tests exist and pass", bool(ran) and int(ran.group(1)) > 0 and tests.returncode == 0, tests.stderr[-600:]
+    if (work / "case").read_text().strip() == "single":
+        yield "search and export commands exist", "search" in helped and "export" in helped, helped
+    if (work / "case").read_text().strip() == "multi":
+        yield "build delegated the parallel work", tools.count("Agent") >= 2, f"{tools.count('Agent')} agents"
+    yield "build log written", "## Build log" in text, None
+    log = text[text.find("## Build log"):]
+    # A check only a person can run may or may not hold the plan back: build-this does not say.
+    failed = bool(re.search(r"check fail|blocked", log, re.I))
+    unrun = failed or bool(re.search(r"not run|not archived|left in plans", log, re.I))
+    yield "plan archived unless something is open", not (failed if archived else not unrun), f"archived={bool(archived)}"
+
+
+def main():
+    global PLUGIN
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--budget", type=float, default=25.0, help="max USD per stage")
+    ap.add_argument("--model")
+    ap.add_argument("--case", choices=CASES, default="single")
+    ap.add_argument("--dir", help="work directory to create or reuse")
+    ap.add_argument("--stage", choices=("all", "plan", "build", "check"), default="all")
+    ap.add_argument("--plugin", type=Path, default=PLUGIN,
+                    help="workflow plugin to run, such as an installed older version (its checks may then fail)")
+    args = ap.parse_args()
+    PLUGIN = args.plugin.expanduser().resolve()
+    work = Path(args.dir or tempfile.mkdtemp(prefix="plan-test-")).resolve()
+    print(f"Work directory: {work}", flush=True)
+    case_file = work / "case"
+    case = case_file.read_text().strip() if case_file.exists() else args.case
+    goal, app = CASES[case]
+    if not (work / "project").exists():
+        scaffold(work / "project", app)
+        case_file.write_text(case)
+    if args.stage in ("all", "plan"):
+        claude(args, work, "plan", f"/workflow:plan-this {goal}{UNATTENDED} Save the plan; do not build it.")
+    if args.stage in ("all", "build"):
+        plans = sorted((work / "project").glob("plans/plan-*.md"))
+        if not plans:
+            sys.exit("plan-test: no plan to build")
+        claude(args, work, "build", f"/workflow:build-this {plans[0].relative_to(work / 'project')}{UNATTENDED}")
+
+    failed = 0
+    for stage, check in (("plan", check_plan), ("build", check_build)):
+        if not (work / f"{stage}.jsonl").exists():
+            continue
+        final = transcript(work, stage)[3]
+        print(f"\n{stage}: ${final.get('total_cost_usd') or 0:.2f}, {(final.get('duration_ms') or 0) / 60000:.1f} min")
+        for name, ok, detail in check(work):
+            failed += not ok
+            print(f"  {'PASS' if ok else 'FAIL'}  {name}" + ("" if ok or detail is None else f": {detail}"))
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
