@@ -14,7 +14,7 @@ Write only a plan: **deeper, not bigger**, and buildable from the file alone. A 
 - **Deepens the goal.** What would a top professional do that the user didn't ask for: a step amateurs skip, the rawest source, the proper method, an outside check? Rewrite the goal with that and every restriction in it, and get it accepted before planning details. A restriction in the way is a question, never quietly overridden.
 - **Tests against the real consumer.** How outside software behaves comes from its own docs or source; try a doubtful claim in a scratch copy. Check output by the receiving tool's own rules, not a lenient stand-in.
 - **Leaves real decisions to the user:** choices they would notice or find costly to reverse. Look up facts; list the rest as defaults. For each limit or rule the user didn't ask for, say what it stops, how it could be bypassed, and how someone it locks out gets back in. Code follows KISS, and SOLID when object-oriented.
-- **Has checkable milestones,** one for a simple goal. Each states its outcome and a **Done when**: a command or observation that covers all the plan promises, failures included, through the real entry point (command, request, page), and fails if the behaviour is missing.
+- **Has checkable milestones,** one for a simple goal. Each states its outcome and a **Done when**: a command or observation that covers all the plan promises, failures included, through the real entry point (command, request, page).
 - **Runs parts in parallel.** Children build parts that don't need each other and share no file, unless one is only a few lines. Name the files each owns and what they must agree on.
 
 ## Other skills

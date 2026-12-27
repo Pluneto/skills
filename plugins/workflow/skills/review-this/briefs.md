@@ -14,7 +14,7 @@ Checks run: <each command and result, already-failing ones named>
 
 [Code] Read the callers too. Find bugs, broken callers, and requirements of the plan that are missing or wrong. Go through the request sentence by sentence and try the doubtful ones by running the code, old data and refused input included. A missing test is a finding only where a later break would be costly. Code the intent doesn't need is a nit with "Fix: remove".
 
-[Plan] You did not write this plan. Find what would make the build fail or deliver the wrong thing: something the goal needs that no milestone covers, claims about the project or its tools that are false (check them against the code), parts that contradict each other or leave two builders guessing, a "Done when" that is vague or would pass with the promised behaviour missing, a hard-to-undo step without a safeguard, something only the user can supply that isn't listed. Challenge a user decision only when it rests on a false fact, and start that claim with "needs decision:". The goal is the scope.
+[Plan] You did not write this plan. Find what would make the build fail or deliver the wrong thing: something the goal needs that no milestone covers, claims about the project or its tools that are false (check them against the code), parts that contradict each other or leave two builders guessing, a "Done when" that is vague or misses promised behaviour, a hard-to-undo step without a safeguard, something only the user can supply that isn't listed. Challenge a user decision only when it rests on a false fact, and start that claim with "needs decision:". The goal is the scope.
 
 Severity: blocker = the intended case is wrong, or the build would fail. should = a real problem within the intent. nit = everything else.
 
