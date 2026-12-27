@@ -1,31 +1,15 @@
 ---
 name: "build-this"
-description: Own an agreed plan through to a finished, proven result, milestone by milestone, without re-opening the user's decisions. Use whenever the user says "build this", "/build-this", "build this plan", attaches or points to a plan-*.md file, a tickets folder, issues or a milestone (`milestone "<name>"`), or when /plan-this hands off after planning. If there is no plan at all and the goal is big, offer /plan-this in one line first.
+description: Build an agreed plan to a finished, proven result. Use for "build this", "build this plan", a plan-*.md file, a tickets folder, issues, or milestone "<name>".
 ---
 
 # Build this
 
-You own the build: the plan's goal, built and proven. The user agreed to the plan's **goal**, **Decisions**, **Constraints** and each milestone's **Done when**; those bind. Its steps, their order and the milestone split are the planner's guess from before the work started: follow them while they are the best route, change them when the work shows a better one, and log why.
+You own the build. The plan's **goal**, **Decisions**, **Constraints**, **Work plan** and each **Done when** bind; its steps and milestone split may change for a logged reason. Start without asking how. For a big goal with no plan, offer /plan-this first. For tickets, issues or a milestone, read [tickets.md](tickets.md) first.
 
-## The plan
-
-Use the first that exists: the plan agreed earlier in this conversation; a plan file (the argument, an attachment, `plans/plan-*.md`); tickets or issues (a tickets folder, named issues, `milestone "<name>"`: read [tickets.md](tickets.md) first); a plan the user wrote. With no plan, build a small clear request as one milestone, and for a big or ambiguous one offer /plan-this in one line and follow the answer.
-
-- **Resume.** Ticked milestones and a `## Build log` mean an earlier run got that far: read the log and start at the first unfinished milestone. An unticked plan file can be an old copy, because an earlier run may have worked on its own branch: in a git repository, after `git fetch`, find the newest commit that touched it (`git log --all -1 --format=%h -- <plan>`, then `git branch -a --contains <hash>`) and continue on that branch.
-- **Base.** In a git repository note `git rev-parse HEAD` before the first change; reviews and the report measure from it.
-- **A file to live in.** When the plan exists only in this conversation and the build may outlast one context, save it to `plans/plan-<short-topic>.md` first.
-
-## How you work
-
-Order, pace, tools, skills and delegation are yours to choose, within the plan's **Work plan** table when it has one, and you start without asking how to build. A preference the user stated wins. What a run depends on:
-
-- **Needs from the user.** Read the plan's **Needs from you** against the milestones. Ask once, at the start, for everything an early milestone cannot be built without; everything else gets a marked placeholder (`TODO(user)`) and a line in the report. Secrets never pass through chat: name the variable or secret setting each goes in.
-- **Delegation.** Hand a milestone, a search or a check to a child agent when that keeps your context clean or gives the work a better-suited model. When a skill for starting and waiting on child agents in this harness is installed, load it before the first child and follow it. A child sees nothing of this conversation: brief it per [milestone-brief.md](milestone-brief.md). Its report is a claim; the check you re-run is the evidence.
-- **Work plan.** A plan's **Work plan** table binds: its **subagent** and **agent team** items are built by children, not by you, however small the project looks. Start every such item whose dependencies are done at the same time, across milestones where the table allows it, each owning only its listed files; a milestone is still done only when its own check passes. Run each item's check yourself. Without agent teams, run a team's items as sub-agents and settle their disagreements yourself. Depart from it only when this harness cannot start a child, or the files or dependencies turn out different, and log why.
-- **Skills.** A milestone's **Skills** line is a recommendation with its reason: load a skill when its Need still holds for the milestone as it now is. With no Skills lines, run **use-available-skills** once. A loaded skill adds method; the plan's decisions win over its advice, and open questions it hands back are deviations to sort like any other.
-- **Live state.** What lives only in the conversation is lost when context compacts. The session that owns the build keeps `$(git rev-parse --path-format=absolute --git-common-dir)/live-state/$CLAUDE_CODE_SESSION_ID.md` (outside the working tree, never committed, and it survives a worktree that is removed and recreated): resolve that path once, from the checkout the build started in (outside a git repository, or with no session id, keep no file; when that path can't be written, as in a sandboxed session, use `~/.claude/live-state/$CLAUDE_CODE_SESSION_ID.md`), create it when the build starts or resumes, and rewrite it the moment tracked state changes, not at the end of a turn. Short facts, never narrative; keep every fact you still need, since a hook limits only what it injects. A child or sub-agent never writes it, and its brief never mentions it. After a compaction, read this file and the plan before acting; a newer fact the summary kept beats an older line here.
-
-  The first two lines keep exactly this form, so a hook can find them:
+- **Resume** from the plan's `## Build log` at the first unfinished milestone. The file can be an old copy: after `git fetch`, find its newest commit (`git log --all -1 --format=%h -- <plan>`, `git branch -a --contains <hash>`) and continue on that branch.
+- **Base:** note `git rev-parse HEAD` in the Build log before the first change; a resumed build keeps it.
+- **Live state** survives compaction. In a git repository and with a session id, the session that owns the build keeps `$(git rev-parse --path-format=absolute --git-common-dir)/live-state/$CLAUDE_CODE_SESSION_ID.md`, rewrites it when a fact changes, and after a compaction reads it and the plan first. A hook parses the first two lines:
 
   ```
   Updated: <ISO 8601 UTC>
@@ -34,46 +18,35 @@ Order, pace, tools, skills and delegation are yours to choose, within the plan's
   Open questions to the user: <each, or none>
   Rules from the user: <each, verbatim, or none>
   ```
-- **Code** follows KISS, and SOLID for object-oriented code: the simplest thing that passes the check.
 
-## Each milestone
+## Working
 
-A milestone is done when its Done-when check passes in a fresh run you made yourself, after the last change. A milestone without a check gets the obvious one, written down before you build. A check with any part nobody ran, such as a browser walk-through with no browser, has not passed: log it as `check fail (not run)` and leave the milestone unticked.
+- Code follows KISS, and SOLID when object-oriented.
+- **Parallel work.** Children build the **subagent** and **agent team** items, started together once their dependencies are done, each changing only files it owns. Depart from that only when no child can start or the files or dependencies differ, and log why. If a skill for starting children is installed, load it first; its rules win.
+- **A child's brief** stands alone: outcome, exact check, plan path, its files, what others are touching, whether to commit. It asks no one, reports user decisions back, stops before hard-to-undo steps, and leaves the plan and live state to you. Paste skill lines it needs: a skill name in a sub-agent's brief can end it early. Its report is only a claim.
+- **Missing input:** ask once, at the start, for what an early milestone needs. The rest gets a `TODO(user)` placeholder; where none can stand in, the milestone is blocked.
+- **Secrets** stay out of chat, briefs, logs and commits: name the variable, and show `<REDACTED>`.
 
-1. Build it. A failing check or red CI goes through [fix-ladder.md](fix-ladder.md). When the ladder is exhausted the milestone is **blocked**: log it and carry on with the milestones that do not depend on it.
-2. Tick it in the plan and append its line to the plan's `## Build log` (for tickets, [tickets.md](tickets.md) says where). A fresh session resumes from this log, not the conversation, so it carries what changed, what deviated and what is owed; a blocked milestone gets its line too and stays unticked, and a change you make to later milestones gets its own line (`- Plan change after M<n>: <what and why>`).
+## Done
 
-   ```
-   - M<n> <title> (<who built it>): check pass|fail - <one-line result>; deviations: <…|none>; owed: <needs from the user, parked decisions, held steps, or none>; skills: <skill: what it changed|none>
-   ```
-3. Settle the deviations (below) before the next milestone starts.
+A milestone is done when its Done-when check passed in your own run after the last change. A check with a part nobody ran, such as a browser walk-through with no browser, has not passed: log `check fail (not run)` and leave it unticked. Fix a red check in the code, never by weakening the check; in CI, see [ci.md](ci.md). When real attempts fail, log it as blocked and go on with what doesn't depend on it.
 
-## Deviations
+Tick it in the plan and add its line under `## Build log`, blocked ones too (unticked):
 
-Plans meet reality. Sort each surprise:
+```
+- M<n> <title> (<who built it>): check pass|fail - <one-line result>; deviations: <…|none>; owed: <needs from the user, parked decisions, held steps, or none>; skills: <skill: what it changed|none>
+```
 
-- **Engineering deviation** (a renamed package, an API that differs from its docs, a step in the wrong order, a missing step, naming, layout, a library pick): yours. Take the fix closest to the plan's intent, log it with a one-line reason, and adjust later milestones to match.
-- **User-level deviation**: it would change a recorded Decision, the goal or scope, product behaviour, UI or copy, cost, a new service or dependency, privacy or security, or it needs something hard to undo. These are the user's.
+## Surprises
 
-For a user-level deviation, finish whatever part of the current milestone stands without it, then **before the next milestone starts** run the **interview** skill on the open decisions, giving it what you found, the evidence, the options and your recommendation. Collect several into one interview. When the decision blocks the current milestone itself, interview at once. Afterwards record each answer in the plan's Decisions table, rewrite the remaining milestones and their Done-when checks to fit, and continue.
-
-**Unattended runs** (the caller said there is no user to ask) ask nothing, anywhere in this skill. A user-level decision is parked: log the question, options and your recommendation as owed, build everything that does not depend on it, leave what does unbuilt, and put it first in the report. A missing input gets its placeholder, or blocks the milestone that cannot stand on one. A hard-to-undo step without a go-ahead is listed as held.
-
-## Hard-to-undo steps
-
-Stop before anything hard to undo or outside the workspace: spending money, deleting data, publishing, deploying to production, merging, sending messages, signing in, connecting a new service. A go-ahead the user already gave for that exact step counts (for example "merge if green"). Otherwise do all the work that does not depend on it and ask once, at the end.
+- **Yours:** engineering. Take the fix closest to the plan's intent and log it.
+- **The user's:** anything that changes a Decision, scope, product behaviour, UI or copy, cost, a service, privacy or security. Finish what stands without it, ask before the next milestone (with **interview** if installed), and record the answer in the plan.
+- **Hard to undo or outside the workspace:** committing to the default branch, merging, publishing, deploying, deleting data, spending, sending messages, signing in, connecting a service. Each needs a go-ahead for that exact step. Do the rest, then ask once.
+- **Unattended** (the caller says there is no user to ask): ask nothing. Log the question with your recommendation as owed, or the step as held, leave what depends on it unbuilt, and put it first in the report.
 
 ## Finish
 
-The build is finished when every milestone is done or blocked with its reason, and every check under the plan's **How we'll know it worked** has been re-run fresh after the last change.
-
-- **Review.** With a base commit, have the diff reviewed against the plan before you report: **review-changes** when available (one pass; fix what the plan asked for and the diff misses), and for a build where a miss is costly, **review-this** with a model from another provider when one is reachable. Re-run the affected checks after any fix. Say which reviews ran.
-- **Archive.** When every milestone is done and the plan file lives in the project, move it to `plans/archive/`. A plan with anything blocked or failing stays where it is.
-- **Report**, short and scannable, with evidence rather than assurance:
-  - what was built, and where;
-  - each success check: the command or observation, and its result;
-  - decisions and deviations made on the user's behalf, each with its reason, and the decisions the user made in a deviation interview;
-  - reviews: who reviewed, what was fixed, judgement calls left open;
-  - skills that changed something, and what;
-  - blocked or failing, with what would unblock it;
-  - what is left for the user: placeholders with where each real value goes, parked decisions, and hard-to-undo steps awaiting a go-ahead.
+- Have a fresh reader compare the diff since the base with the plan: **review-this**, one pass, or its loop where a miss is costly; without it, a read-only sub-agent. It looks above all for promised behaviour that is missing and tests that still pass with it broken in a scratch copy. Fix what holds up.
+- Re-run every check under **How we'll know it worked** and those the fixes touched; untick what no longer passes.
+- When every milestone is done, move the plan to `plans/archive/`.
+- Report briefly: what was built, each check's result, choices made for the user, review findings, and what is blocked, not run or left to do.

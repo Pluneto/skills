@@ -1,7 +1,7 @@
 {
   "name": "skill-tools",
-  "version": "1.0.3",
-  "description": "Write and maintain skills: writing-for-agents, skill-updater, skill-ozempic and the end-of-session reflect retro.",
+  "version": "2.0.0",
+  "description": "Maintain skills: skill-updater and the end-of-session reflect retro.",
   "author": {
     "name": "Pluneto"
   },
@@ -10,8 +10,6 @@
   "repository": "https://github.com/Pluneto/skills",
   "skills": [
     "./skills/reflect",
-    "./skills/skill-ozempic",
-    "./skills/skill-updater",
-    "./skills/writing-for-agents"
+    "./skills/skill-updater"
   ]
 }

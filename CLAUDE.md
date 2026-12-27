@@ -3,11 +3,11 @@
 ### pluneto-skills
 
 Installed here:
-- `design`: design-review, product-context, ui-craft
-- `engineering`: codebase-design, diagnosing-bugs, domain-modeling, improve-codebase-architecture, pr, prototype, review-changes, tdd
+- `design`: design-review, ui-craft
+- `engineering`: codebase-design, pr, prototype, tdd
 - `setup`: setup-pluneto-skills
-- `skill-tools`: reflect, skill-ozempic, skill-updater, writing-for-agents
+- `skill-tools`: reflect, skill-updater
 - `t3code`: dispatch, t3-orchestration
-- `workflow`: build-this, interview, option-debate, plan-this, research-this, review-this, use-available-skills, which-skill, wizard
+- `workflow`: build-this, interview, option-debate, plan-this, research-this, review-this, wizard
 
 Plans go in `plans/`, finished ones in `plans/archive/`. Missing or stale skills: run `/setup:setup-pluneto-skills repair`.

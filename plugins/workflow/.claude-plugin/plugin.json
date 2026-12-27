@@ -1,7 +1,7 @@
 {
   "name": "workflow",
-  "version": "3.1.0",
-  "description": "Plan, build and research goals end to end, in any repo or harness: plan-this, interview, option-debate, build-this, research-this, review-this, use-available-skills, plus wizard and the which-skill router.",
+  "version": "4.0.0",
+  "description": "Plan, build and research goals end to end, in any repo or harness: plan-this, interview, option-debate, build-this, research-this, review-this and wizard.",
   "author": {
     "name": "Pluneto"
   },
@@ -15,8 +15,6 @@
     "./skills/plan-this",
     "./skills/research-this",
     "./skills/review-this",
-    "./skills/use-available-skills",
-    "./skills/which-skill",
     "./skills/wizard"
   ]
 }

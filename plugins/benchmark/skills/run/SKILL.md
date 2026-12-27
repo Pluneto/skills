@@ -7,52 +7,37 @@ disable-model-invocation: true
 
 # Run the benchmark
 
-One command for the first run, a new model, new tasks and an interrupted run: it works out what is missing from the saved results and runs only that.
+`bench` is `python3 <this skill's base directory>/../../scripts/bench.py`, run from the project's root. It runs only what is missing. Never score, rank or edit results yourself.
 
-`bench` below is `python3 <this skill's base directory>/../../scripts/bench.py`, run from the project's root. Report its numbers as it prints them; never score, rank or edit results yourself.
+Without `benchmark/tasks/`, say that `/benchmark:setup` comes first and stop.
 
-## 1. See what is missing
+## What would run
 
-Without `benchmark/tasks/`, say that `/benchmark:setup` comes first and stop. Run `bench plan --json`, with the model and effort when the user named one.
+`bench plan [model effort] --json`:
 
-`--prefer speed` or `--prefer cost` decides which setups are tried first and which of two equally good ones wins. When the user gave it, or said which matters more, pass it to `bench plan`, `bench run` and `bench report`; without it the project keeps its last choice, at first speed.
+- `unfinished_left_usd` above 0: an approved run was cut short. Unless the user asked for something else, `bench run --continue` in the background, without asking.
+- `attempts` is 0: nothing is missing, go to the report.
+- `commits_since_setup` of 30 or more: mention that `/benchmark:setup` can refresh the tasks.
+- Name anything in `unavailable` and `hooks_outside_sandbox`.
 
-- `unfinished_left_usd` is above 0: the last approved run was cut short with that much of its limit left. Unless the user asked for something else, run `bench run --continue` in the background without asking and go to step 3.
-- `attempts` is 0: go to step 4, and say nothing was missing. A changed `--prefer` alone can already give another winner.
-- `commits_since_setup` is 30 or more: mention in one line that `/benchmark:setup` can refresh the tasks. Carry on.
-- `unavailable` names a model: say so.
+`--prefer speed` or `--prefer cost` decides what is tried first and which of two equally good setups wins. Pass on the user's choice to `plan`, `run` and `report`; the last two remember it.
 
-Done when you know what would run and what it would cost.
+## The limit
 
-## 2. Agree on the limit
+Say what will run and why, with `likely_usd`, `likely_minutes` and, when higher, `most_usd`. Ask one question: the limit, recommending `likely_usd` rounded up to the next $10. A limit given with the command is the answer. Then run `bench run [model effort] --limit <limit>` in the background.
 
-Say what will run and why (first run, new model, new tasks, or the rest of an interrupted run), with `likely_usd`, and `most_usd` when it is higher: that is the cost when only the slowest setups are good enough. Give `likely_minutes` too. Ask one question: the limit, recommending `likely_usd` rounded up to the next $10. A limit the user gave with the command is that answer. Name `hooks_outside_sandbox` when there are any.
+## While it runs
 
-Then run `bench run [model effort] --limit <limit>` in the background.
+It starts with two setups at low effort and steps up while none reaches 90 points. Pass on the first answer, as a first impression, and each step up. Do no other heavy work: it spoils the times.
 
-Done when it runs, or the user said no.
+- **Exit 1**: show its line and fix what is yours to fix.
+- **Exit 3**: paused, everything saved. Say why. After a usage limit, `bench run --continue` once it resets. After the spending limit, a new `--limit` from the user. After paid credits, the same with `--allow-credits` if the user allows them, else `--continue` once the plan's limit resets.
+- **Stopped from outside** (the two-hour limit on background commands, or sleep): `bench run --continue` in the background, without asking.
 
-## 3. While it runs
+## Report
 
-It starts with the two fastest models at low effort (the cheapest with `--prefer cost`), and steps up one setup at a time while none reaches 90 points. Each setup does each task once. It prints a line per attempt and an answer after each step. Pass on the first answer when it appears, marked as a first impression, and each step up in one line. Between those, stay quiet and leave the machine alone: other heavy work slows the attempts and spoils the times.
+From `bench report`, in this order: the winner with points, time and price per task, and "not certain" if it says so; the highest-quality setup if another; the table and any different best setup per kind of work; the notes that affect trust.
 
-- **Exit 3** is a pause: the usage limit, the spending limit or paid credits. Everything is saved. Say which, and when it can continue: after a usage limit with `bench run --continue`, after a spending limit with a new limit from the user.
-- **Stopped from outside** (Claude Code ends a background command after about two hours, or the computer slept): run `bench run --continue` in the background without asking. It goes on with what is left of the approved limit.
-- **Exit 1** is a problem: show its line and fix what is yours to fix.
+After the first full run, show three judge verdicts from `benchmark/.raw/*/judge.json` (not the `proof-*` folders), at least one "not met", with the requirement, the lines from that attempt's `diff.patch` and the reason. Where the user disagrees, offer to retire the task; `/benchmark:setup` replaces it.
 
-Done when it printed `done`, or paused.
-
-## 4. Report
-
-Run `bench report`. Tell the user, in this order:
-
-1. The winner in one sentence, with its points, time and price per task, and "not certain" when the report says so.
-2. The highest-quality setup, when it is another one, and what it costs in time.
-3. The table, and the best setup per kind of work where it differs.
-4. Each note that changes how far to trust the result.
-
-**After the first full run,** show three of the judge's verdicts from `benchmark/.raw/*/judge.json`, at least one of them "not met", each with the requirement, the relevant lines of the attempt's `diff.patch` and the judge's reason. Ask whether the user agrees. For each no, offer to retire that task, which `/benchmark:setup` then replaces.
-
-**Then offer** to put the result into the project's CLAUDE.md, so agents that pick models for sub-agents follow it. On a yes run `bench report --claude-md`. Instructions the user pinned or wrote elsewhere that name models win over that block: say so when you know of any.
-
-Done when the report is given and the offer is answered.
+Offer to put the result into the project's CLAUDE.md, for agents that pick models: `bench report --claude-md`. Model rules the user wrote elsewhere win over that block; name any you know.

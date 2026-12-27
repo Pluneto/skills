@@ -1,7 +1,7 @@
 {
   "name": "design",
-  "version": "2.0.2",
-  "description": "Design skills that fit the workflow plugin: product-context (who it is for), design-review (shape and critique) and ui-craft (build the UI).",
+  "version": "3.0.0",
+  "description": "Design skills that fit the workflow plugin: design-review (challenge the approach, and who it is for) and ui-craft (build the UI).",
   "author": {
     "name": "Pluneto"
   },
@@ -10,7 +10,6 @@
   "repository": "https://github.com/Pluneto/skills",
   "skills": [
     "./skills/design-review",
-    "./skills/product-context",
     "./skills/ui-craft"
   ]
 }

@@ -2,11 +2,13 @@
 """Compare no skill, workflow 3.1.0 and this checkout on plan-then-build goals.
 
 Each goal in evals/goals/<slug>/ has goal.md, start/, hidden/test_*.py and solution/.
+The tests in hidden/test_hard.py count as much as all the others together.
 A run plans the goal and builds the plan, unattended and sandboxed, in a copy outside this repo.
 Its score is half hidden tests, half a blind Codex score.
 
   check [SLUG...]                      hidden tests fail on start/ and pass with solution/
   run --arms none,current,new,retry    run what is missing (--set proof|spare|dev, --goal, --tag, --jobs)
+  score --arms none,current,new        run the hidden tests again on the saved builds, no model call
   judge --arms none,current,new        Codex scores the builds of each goal side by side, blind
   report [--arms ...]                  scores, differences with bounds, tokens, money
 
@@ -120,13 +122,30 @@ def hidden_score(goal, project):
         code, text, late = bench.confine(Place(), work, "python3 _hidden/_runner.py _hidden", 300)
     line = next((l for l in text.splitlines() if l.startswith("HIDDEN ")), None)
     names = json.loads(line[7:]) if line else {}
-    return {"passed": sum(names.values()), "total": len(names), "failed": sorted(n for n, ok in names.items() if not ok),
+    hard = [ok for name, ok in names.items() if name.startswith("test_hard.")]
+    return {"passed": sum(names.values()), "total": len(names), "hard_passed": sum(hard), "hard_total": len(hard), "failed": sorted(n for n, ok in names.items() if not ok),
             **({} if line else {"error": "timeout" if late else text[-400:]})}
 
 
-def expected_total(goal):
-    text = "".join(p.read_text() for p in (GOALS / goal / "hidden").glob("test_*.py"))
-    return len(re.findall(r"^    def test_", text, re.M))
+def expected_totals(goal):
+    counts = {p.name: len(re.findall(r"^    def test_", p.read_text(), re.M)) for p in (GOALS / goal / "hidden").glob("test_*.py")}
+    return {"total": sum(counts.values()), "hard_total": counts.get("test_hard.py", 0)}
+
+
+def hidden_share(hidden):
+    hard, rest = hidden.get("hard_total", 0), hidden["total"] - hidden.get("hard_total", 0)
+    parts = [100 * p / t for p, t in ((hidden.get("hard_passed", 0), hard), (hidden["passed"] - hidden.get("hard_passed", 0), rest)) if t]
+    return statistics.fmean(parts)
+
+
+def scored(goal, project):
+    hidden = hidden_score(goal, project)
+    return hidden if hidden["total"] else {**hidden, **expected_totals(goal)}
+
+
+def says(hidden):
+    hard = f", hard {hidden['hard_passed']}/{hidden['hard_total']}" if hidden.get("hard_total") else ""
+    return f"hidden {hidden['passed']}/{hidden['total']}{hard}"
 
 
 def scaffold(goal, project):
@@ -263,13 +282,11 @@ def run_goal(args, book, arm, goal):
         row["usd"] = max(row["usd"], sum(paid(work / f"{s}.jsonl") for s in ("plan", "build")))
         book.settle(reserve, "runs", row)
         raise
-    row["hidden"] = hidden_score(goal, work / "project")
-    if not row["hidden"]["total"]:
-        row["hidden"]["total"] = expected_total(goal)
+    row["hidden"] = scored(goal, work / "project")
     if any(row.get(s, {}).get("end") == "crash" for s in ("plan", "build")):
         row["void"] = "crash"
     book.settle(reserve, "runs", row)
-    say = "void" if row.get("void") else f"hidden {row['hidden']['passed']}/{row['hidden']['total']}"
+    say = "void" if row.get("void") else says(row["hidden"])
     print(f"{arm:8} {goal:28} {say}  ${row['usd']:.2f}  total ${book.spent():.2f}", flush=True)
 
 
@@ -298,6 +315,17 @@ def command_run(args, book):
         list(pool.map(one, todo))
     if failures:
         sys.exit("plan-test: stopped. " + "; ".join(failures))
+
+
+def command_score(args, book):
+    goals = [args.goal] if args.goal else (bench.read_json(SETS) or {})[args.set]
+    rows = [row for g in goals for a in args.arms.split(",") if (row := row_of(book, args.tag, a, g))]
+    root = CACHE / "runs" / Path(args.out).stem / args.tag
+    with ThreadPoolExecutor(min(args.jobs, 4)) as pool:
+        for row, hidden in zip(rows, pool.map(lambda r: scored(r["goal"], root / f"{r['arm']}-{r['goal']}" / "project"), rows)):
+            row["hidden"] = hidden
+            print(f"{row['arm']:8} {row['goal']:28} {says(hidden)}  {hidden['failed'] or ''}", flush=True)
+    bench.write_json(book.path, book.data)
 
 
 def codex_model():
@@ -380,7 +408,7 @@ def command_report(args, book):
         sys.exit("plan-test: nothing to report")
 
     def share(arm, goal):
-        return 100 * rows[arm][goal]["hidden"]["passed"] / rows[arm][goal]["hidden"]["total"]
+        return hidden_share(rows[arm][goal]["hidden"])
 
     def score(arm, goal):
         return (share(arm, goal) + judged[goal][arm]) / 2 if judged else share(arm, goal)
@@ -435,7 +463,7 @@ def command_check(args, book):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("check", "run", "judge", "report"))
+    ap.add_argument("command", choices=("check", "run", "score", "judge", "report"))
     ap.add_argument("slugs", nargs="*")
     ap.add_argument("--arms", default="none,current,new")
     ap.add_argument("--set", choices=("proof", "spare", "dev"), default="proof")
@@ -449,13 +477,13 @@ def main():
     CACHE.mkdir(parents=True, exist_ok=True)
     if unknown := set(args.arms.split(",")) - {"none", "current", "new", "retry"}:
         ap.error(f"unknown arm: {', '.join(sorted(unknown))}")
-    if args.command in ("run", "judge"):
+    if args.command in ("run", "score", "judge"):
         lock = open(CACHE / f"{Path(args.out).stem}.lock", "w")
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             sys.exit(f"plan-test: another run or judge is already writing {args.out}; pass several arms to one command instead")
-    {"check": command_check, "run": command_run, "judge": command_judge, "report": command_report}[args.command](args, Book(args.out))
+    {"check": command_check, "run": command_run, "score": command_score, "judge": command_judge, "report": command_report}[args.command](args, Book(args.out))
 
 
 if __name__ == "__main__":

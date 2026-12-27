@@ -7,59 +7,61 @@ disable-model-invocation: true
 
 # Set up or repair pluneto-skills in this repo
 
-The `pluneto-skills` marketplace (`Pluneto/skills`) has these plugins: `workflow`, `engineering`, `skill-tools`, `design`, `t3code` (T3 Code only; it depends on `workflow`), `benchmark` (which Claude model and effort level works best on this project; Linux and WSL2 only), and `setup` (this skill, installed at user scope). Read the current list from `.claude-plugin/marketplace.json` in the marketplace's install location (`claude plugin marketplace list --json`) rather than trusting this line.
+End with the plugins the user wants installed and current, and with repo files that match them.
 
-**Mode:** the argument, if given. Otherwise **repair** when the repo's `.claude/settings.json` already enables a `*@pluneto-skills` plugin, else **setup**. State the mode you picked.
+**Mode:** the argument, else **repair** when `.claude/settings.json` already enables a `*@pluneto-skills` plugin, else **setup**. Say which.
 
-Both modes inspect first, show findings, and write only after the user confirms once. Commands run from the repo root (`git rev-parse --show-toplevel`; outside git, use the current directory and say so).
+Both modes look first, show every change as one list, and write only after one yes. A later change that wasn't on the list needs its own yes. User-scope changes affect every repo: say so in the list. Run from the repo root.
+
+**Where facts come from**
+- `claude plugin list --json` shows what is installed. An entry applies to this repo when its scope is `user` or its `projectPath` is this repo. User-invoked skills never appear in the model's skill list, so that list proves nothing. A claude.ai copy (`<name>@synced`) doesn't load beside the installed plugin, so it is no duplicate.
+- `claude plugin marketplace list --json` gives the marketplace's `installLocation`. Its `.claude-plugin/marketplace.json` names the plugins, each `plugins/<plugin>/.claude-plugin/plugin.json` the version and skills, and `archive/` the retired skills.
 
 ## Setup
 
-1. **Inspect.** Read `.claude/settings.json`, `.claude/settings.local.json`, `CLAUDE.md` and `AGENTS.md`, `docs/agents/issue-tracker.md` if present, `git remote -v`, and the output of `claude plugin list --json` and `claude plugin marketplace list --json`. A claude.ai copy of a plugin (`<name>@synced`) doesn't load beside the installed one of the same name, so don't warn about duplicates from it. Done when you know which pluneto-skills plugins are already installed for this repo (user scope included), whether a remote points at GitHub, and what an existing tracker doc says.
-2. **Choose plugins.** Show the available plugins with one line each (from `marketplace.json`), marking the ones already present, and ask which this repo should have. Recommend `workflow` and `engineering` for a code repo, and `t3code` as well when this session runs on T3 Code (its `delegate_task` or `t3_thread_launch` tools are available). Done when the user has picked; if `workflow` is among them, continue with 2a–2d, otherwise go to step 3.
-   - **2a. Tracker.** Ask where tickets live: **GitHub Issues** or **local files under `plans/`**. Recommend the one an existing tracker doc names; else local when `plans/*/tickets/` already holds tickets (older setups wrote no doc for local); else GitHub when `git remote -v` points at GitHub (tickets sit beside the code, and parallel workers need it), local otherwise. For GitHub, run `gh repo view --json nameWithOwner,isFork`; if it fails, stop, say what is missing (no GitHub remote, or `gh` not signed in), and leave the remotes as they are: the user fixes it and re-runs setup. When it is a fork or not the user's repo, confirm which repo gets the labels, and pass `--repo <owner/name>` to every `gh label` command below. Done when the choice is made and, for GitHub, the target repo is confirmed.
-   - **2b. Label names (GitHub only).** Run `gh label list --json name --limit 1000`, then ask "Keep the default label names?" (recommended: yes; when an existing tracker doc already maps them, show its names and ask "Keep this repo's label names?" instead). On no, show every role in the template's Labels table in one message with its recommended name (the closest existing label, else the default), and take the user's changes in one reply. Then run `gh api repos/<o>/<r>/issue-types --jq '.[].name'`: for each role in the template's Issue types table, fill "Type in this repo" with the listed type of that name (or the closest, such as `Defect` for Bug; ask when unclear), and set `Issue types: yes`. When the call fails or lists no types, set `Issue types: no` and leave the table at the defaults. Done when every role has one label name and `Issue types` is yes or no.
-   - **2c. Land command (GitHub only).** If the repo has a script that lands a PR (for example `deploy/land.sh` or `scripts/land*`), ask whether workers should finish with it, and which of its commands reports a land's progress (for example `deploy/land.sh --status`); these fill the Land command and Land status command fields. Without such a script, leave both blank. Done when both are set or deliberately blank.
-   - **2d. Agent teams.** Read `env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` in the user settings (`~/.claude/settings.json`, or under `$CLAUDE_CONFIG_DIR`). Any value there is the user's choice: say what it is and don't ask. Unset: ask "Turn on agent teams?" and give the trade-off: workers can challenge each other directly (option-debate, plan-this), but it is experimental, costs noticeably more tokens, lets Claude start teammates without being asked, works only in interactive sessions, and applies to all the user's repos. Recommend no unless they want that debate; without teams the skills use ordinary sub-agents. Done when the value is known or the user answered.
-3. **Confirm.** Show the exact changes as a list: the commands below and the files they touch, the tracker doc draft (its label column and Parallel work fields, as a diff when a tracker doc already exists), the labels that will be created, and, on a yes in 2d, the line added to the user settings. Apply after one yes.
-4. **Apply.**
-   - Pin the marketplace in the repo, so a fresh clone is prompted: `claude plugin marketplace add Pluneto/skills --scope project` (skip if `.claude/settings.json` already has `extraKnownMarketplaces.pluneto-skills`).
-   - For each chosen plugin: `claude plugin install <plugin>@pluneto-skills --scope project`.
-   - If `workflow` is chosen:
-     - Create `plans/archive/` with an empty `plans/archive/.gitkeep` (plan-this saves to `plans/`, build-this archives to `plans/archive/`).
-     - Write `docs/agents/issue-tracker.md` from the matching template in this skill's folder, [issue-tracker-github.md](issue-tracker-github.md) or [issue-tracker-local.md](issue-tracker-local.md), for either choice. For GitHub, fill the "Label in this repo" column, the Issue types table and `Issue types: yes|no` from 2b, and the Parallel work fields from 2c, keeping the values an existing doc already has in the fields setup doesn't ask about (Max workers, Areas map, Verify command, both Review commands, Main health command, Decision owner). Done when the file exists and, for GitHub, its label column matches 2b.
-     - For GitHub, create each label in that column that `gh label list --json name --limit 1000` lacks, comparing names case-insensitively (GitHub treats `In-Progress` and `in-progress` as one label): `gh label create "<name>" --description "<meaning>"`, where `<meaning>` is the Meaning cell without its "(read by)" part (GitHub caps descriptions at 100 characters). An "already exists" error counts as success. Existing labels stay as they are (no `--force`, no `gh label edit`). Done when every label in the column is in the list; a re-run creates nothing.
-   - On a yes in 2d, add `"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"` to `env` in the user settings, keeping every other key; never put it in the repo's settings. If the write is refused, give the user that line to add. It applies from the next session.
-   - Write the CLAUDE.md block (template below).
-5. **Verify.** Run every repair check, changing nothing the user didn't approve: a fix a check still needs goes into a new list to confirm. Done when all pass; then tell the user to run `/reload-plugins` (or restart) so the new skills load. User-invoked skills (such as this one) never appear in the model's skill list, so judge installs by `claude plugin list --json`, not by that list.
+1. **Plugins.** Ask which ones this repo should have, one line each, marking those present. Recommend `workflow` and `engineering` for a code repo, plus `t3code` on T3 Code (its `delegate_task` or `t3_thread_launch` tool is there). `benchmark` needs Linux or WSL2.
+2. **With `workflow`:** settle the issue tracker as [tracker.md](tracker.md) says. If `env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is unset in the user settings (`~/.claude/settings.json`, or under `$CLAUDE_CONFIG_DIR`), offer agent teams, recommending no: agents can debate directly, but it is experimental, costs more tokens, lets Claude start teammates unasked, works only in interactive sessions and applies to every repo. Any value there is the user's choice.
+3. **Apply** after the yes:
+   - `claude plugin marketplace add Pluneto/skills --scope project`, so a fresh clone is prompted, unless pinned already.
+   - `claude plugin install <plugin>@pluneto-skills --scope project` for each plugin.
+   - With `workflow`: `plans/archive/.gitkeep`, the tracker doc and its labels. On a yes to agent teams, `"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"` under `env` in the user settings, never the repo's. If the write is refused, give the user the line.
+   - The CLAUDE.md block.
+4. Run the repair checks, then tell the user to run `/reload-plugins`.
 
 ## Repair
 
-Run every check, collect the findings into one table (check, status, fix), confirm once, then apply the fixes and re-run the checks that failed, plus checks 13 and 15 whenever check 11's fix rewrote the tracker doc (judge them against the rewritten doc in the table). Done when every check passes or a remaining failure is reported with what only the user can do about it.
+Run every check and show one table: check, status, fix. After the yes, fix in this order and check again. When check 2 or 4 fails, the yes also covers updating plugins and rewriting the block to match, since the refreshed marketplace changes what both should be. If `setup` itself was updated, this text is the old one: ask the user to run `/reload-plugins` and repair again.
 
-| # | Check | How | Fix |
-|---|---|---|---|
-| 1 | Marketplace registered | `pluneto-skills` in `claude plugin marketplace list --json` | `claude plugin marketplace add Pluneto/skills` |
-| 2 | Marketplace current | `git -C <installLocation> rev-parse HEAD` equals `git ls-remote https://github.com/Pluneto/skills HEAD` | `claude plugin marketplace update pluneto-skills` |
-| 3 | Enabled means installed (Claude Code loads nothing, silently, for a plugin enabled in settings but not installed) | Every `<id>: true` in `enabledPlugins` of `.claude/settings.json` and `.claude/settings.local.json`, any marketplace, has a `claude plugin list --json` entry with that `id` whose scope is `user` or whose `projectPath` is this repo | `claude plugin install <id> --scope project` (`--scope local` if it came from `settings.local.json`) |
-| 4 | Installed plugin current | For each `*@pluneto-skills` entry in `claude plugin list --json` that applies to this repo (scope `user`, or `projectPath` is this repo; ignore other projects' installs), its `version` matches the `version` in that plugin's `.claude-plugin/plugin.json` in the marketplace's install location | `claude plugin update <id>` |
-| 5 | No duplicate skills | For each skill in an enabled pluneto-skills plugin (folder names under its `installPath`/`skills/`), run `ls -d ~/.claude/skills/<name> ~/.claude/skills/synced/*/<name> .claude/skills/<name> 2>/dev/null`; any output is a candidate. Compare its SKILL.md frontmatter `description` with the plugin skill's: the same or nearly the same means a duplicate; a different one is a **name clash** (an unrelated skill that happens to share a generic name such as `pr` or `tdd`), reported and left alone unless the user picks it. Do the same for each retired skill (the folder names under `archive/` in the marketplace's install location, compared with `archive/<name>/SKILL.md`): a copy of one is a leftover. Passes only when every skill name was checked in all three places, the claude.ai `synced` folder included | Duplicate or retired leftover, user-level copy: move it to `~/.claude/skills-backup/<YYYY-MM-DD>/` (outside `~/.claude/skills`, so it stops loading; Claude Code manages `.trash` itself). claude.ai copy (`synced`): the user deletes it in claude.ai → Customize → Skills; it disappears at the next sync. Repo copy: report it and ask, since the repo may depend on its version |
-| 6 | Plans folders | If `workflow` is enabled: `plans/` and `plans/archive/` exist | Create `plans/archive/.gitkeep` |
-| 7 | CLAUDE.md block current | The block below exists exactly once, in the file its placement rule picks, and lists exactly the pluneto-skills plugins that apply to this repo (enabled here, plus `setup` when it is installed at user scope), each with the skills in its `plugin.json` `skills` array in the marketplace's install location | Write or rewrite it there, and remove any copy from the other file |
-| 8 | Marketplace pinned in repo | `.claude/settings.json` has `extraKnownMarketplaces.pluneto-skills` | `claude plugin marketplace add Pluneto/skills --scope project` |
-| 9 | No removed plugins | No `ux@pluneto-skills`, `pin@pluneto-skills` or `cli-host@pluneto-skills` set to `true` in `enabledPlugins` of either settings file, and none in `claude plugin list --json` for this repo or at user scope (`ux` was merged into `design`; `pin` and `cli-host` were removed) | Listed: `claude plugin uninstall <id> --scope <its scope>`. Enabled but not listed: `claude plugin disable <id> --scope <the file's scope>` (uninstall fails there, and editing the settings file by hand is often refused). For `ux` only, then `claude plugin install design@pluneto-skills` at the same scope. User scope affects every repo, so name that in the confirmation |
-| 10 | No mattpocock-skills duplicate | No `mattpocock-skills@*` enabled in either settings file, or installed for this repo or at user scope in `claude plugin list --json` (its skills now ship in `workflow`, `engineering` and `skill-tools`) | `claude plugin uninstall <id> --scope <its scope>`; enabled but not installed: `claude plugin disable <id> --scope <the file's scope>`. User scope affects every repo, so name that in the confirmation |
-| 11 | Tracker doc current | If `docs/agents/issue-tracker.md` exists, it mentions none of Matt's triage leftovers (`needs-triage`, `needs-info`, `wontfix`, `.scratch/`) or of the retired wayfinder skill (any mention of `wayfinder`, a `## Wayfinding operations` section), and has every `##` section of the matching template and, for GitHub, a row for every role in its Labels table (draft, planned, high, low included) | Rewrite it from this skill's [issue-tracker-local.md](issue-tracker-local.md) or [issue-tracker-github.md](issue-tracker-github.md), matching the tracker it described and keeping its "Label in this repo" column, Issue types values and Parallel work values (a role or section it lacks is added with the template's defaults; retired lines and sections are left out, while existing map and ticket files and GitHub labels stay). Move any `.scratch/` tickets to `plans/` only if the user asks |
-| 12 | Engineering offered | If `workflow` is enabled in a code repo and `engineering` isn't, report it as optional (not a failure): build-this ends with its review-changes and reaches for its tdd and diagnosing-bugs | `claude plugin install engineering@pluneto-skills --scope project`, on the user's yes |
-| 13 | Labels exist | On a GitHub tracker doc, every name in its "Label in this repo" column exists, compared as in setup step 4 | Create the missing ones as in setup step 4 |
-| 14 | Tracker doc offered | If `workflow` is enabled and `docs/agents/issue-tracker.md` is missing, report it as optional (not a failure): build-this then works tickets by its built-in defaults | On the user's yes, run setup steps 2a–2c and write the doc |
-| 15 | Types enabled | On a GitHub tracker doc with `Issue types: yes`, every name in "Type in this repo" is in `gh api repos/<o>/<r>/issue-types --jq '.[].name'` | Ask which listed type fills the role, or set `Issue types: no` when none fits |
-| 16 | T3 Code skills offered | If `workflow` is enabled, this session runs on T3 Code (its `delegate_task` or `t3_thread_launch` tools are available) and `t3code` isn't installed for this repo or at user scope, report it as optional (not a failure): `dispatch` and `t3-orchestration` moved there from `workflow` in 2.0.0 | `claude plugin install t3code@pluneto-skills` at the scope `workflow` has, on the user's yes |
-| 17 | Agent teams offered | If `workflow` is enabled and the variable in step 2d is unset in the user settings, report it as optional (not a failure), with that step's trade-off. A value of `0` is a choice: pass | On the user's yes, add it as in setup step 4 |
+| # | Passes when | Fix |
+|---|---|---|
+| 1 | `pluneto-skills` is a registered marketplace, and pinned in `.claude/settings.json` (`extraKnownMarketplaces.pluneto-skills`) | `claude plugin marketplace add Pluneto/skills`, and again with `--scope project` for the pin |
+| 2 | `git -C <installLocation> rev-parse HEAD` equals `git ls-remote https://github.com/Pluneto/skills HEAD` | `claude plugin marketplace update pluneto-skills` |
+| 3 | Every plugin set to `true` in `enabledPlugins` of `.claude/settings.json` and `.claude/settings.local.json`, from any marketplace, has an installed entry that applies here. Claude Code silently loads nothing otherwise | `claude plugin install <id> --scope project` (`local` if it came from `settings.local.json`) |
+| 4 | Each `*@pluneto-skills` entry that applies here has the marketplace's version | `claude plugin update <id>` |
+| 5 | No removed plugin is enabled or installed here or at user scope: `ux` (now `design`), `pin`, `cli-host`, all `@pluneto-skills`, and `mattpocock-skills@*` (its skills ship in these plugins) | `claude plugin uninstall <id> --scope <its scope>`. Enabled but not installed: `claude plugin disable <id> --scope <that file's scope>`, because uninstall fails there. For `ux`, then install `design` at the same scope |
+| 6 | No second copy of an enabled or retired skill in `~/.claude/skills/<name>`, `~/.claude/skills/synced/*/<name>` or `.claude/skills/<name>`. Compare descriptions: the same or nearly so is a copy, a different one is an unrelated skill with the same name, reported and left alone | User copy: move it to `~/.claude/skills-backup/<YYYY-MM-DD>/`. `synced` copy: the user deletes it in claude.ai under Customize → Skills. Repo copy: ask, the repo may depend on it |
+| 7 | No instruction file of the repo (CLAUDE.md, AGENTS.md, `docs/agents/`, `CODING_STANDARDS.md`, `.claude/`) names a removed skill outside the block | Use the new home from **Removed skills**. Leave plans and history alone |
+| 8 | The CLAUDE.md block exists once, in the right file, with exactly the plugins that apply here and their skills | Write it there and remove other copies |
+| 9 | With `workflow`: `plans/archive/` exists | Create `plans/archive/.gitkeep` |
+| 10 | `docs/agents/issue-tracker.md`, if present, passes the checks in [tracker.md](tracker.md) | As it says |
+
+Report as optional, not as a failure, and install or write only what the user picks: `engineering` in a code repo that has `workflow` (tdd, pr, prototype, codebase-design); `t3code` at `workflow`'s scope when the session runs on T3 Code (dispatch and t3-orchestration live there); a tracker doc when `workflow` has none (build-this then uses built-in defaults).
+
+### Removed skills
+
+| Old name | Now |
+|---|---|
+| review-changes | `workflow:review-this` |
+| improve-codebase-architecture, domain-modeling | `engineering:codebase-design` |
+| product-context | `design:design-review` |
+| skill-ozempic, writing-for-agents | `skill-tools:skill-updater` |
+| which-skill, use-available-skills, diagnosing-bugs | nothing: remove the mention |
+| solve-this | `workflow:build-this` |
+| handoff, to-questionnaire, to-tickets, wayfinder | nothing: remove the mention |
 
 ## CLAUDE.md block
 
-Put it in `CLAUDE.md`; in `AGENTS.md` instead when there is no `CLAUDE.md`, or when `CLAUDE.md` holds nothing but an `@AGENTS.md` import (the block belongs in the file that holds the content). With neither file, create `CLAUDE.md`. Place it under the file's `## Agent skills` heading (create the heading at the end if missing), replacing any earlier `### pluneto-skills` block. Keep it this short: it loads in every session.
+It goes in `CLAUDE.md`, or in `AGENTS.md` when there is no `CLAUDE.md` or it only imports `@AGENTS.md`. With neither, create `CLAUDE.md`. Put it under `## Agent skills` (added at the end if missing), replacing any earlier `### pluneto-skills` block:
 
 ```markdown
 ### pluneto-skills
@@ -70,6 +72,4 @@ Installed here:
 Plans go in `plans/`, finished ones in `plans/archive/`. Missing or stale skills: run `/setup:setup-pluneto-skills repair`.
 ```
 
-One `- <plugin>` line per plugin that check 7 lists, its skills taken from that plugin's `plugin.json` `skills` array (folder names, alphabetical).
-
-Leave out the plans sentence when `workflow` is not enabled.
+One line per pluneto-skills plugin that applies here, `setup` at user scope included, with the folder names from its `plugin.json` `skills` array, alphabetical. Without `workflow`, leave out the plans sentence.
