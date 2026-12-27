@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: ui-craft-chart-says-what-it-means
+context:
+  scaffold_script: fixture.sh

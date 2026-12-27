@@ -129,11 +129,11 @@ Agent teams: no teams.
 
 ### M3: 20 skills, written as guidance
 
-- [ ] Rewrite each skill to its Keep column plus only what an observed failure calls for, taken from the development goals or the saved runs in `~/projects/plan-this-results`, never from the 24 proof goals. State outcome, limits, formats and facts; leave the route, the number of agents and the checking to the model.
-- [ ] Merges and archive moves per the Skill list; licences move with vendored text (`VENDORED` in `scripts/validate`).
-- [ ] `scripts/validate`: drop the router check, update `VENDORED` and `PAIRED`. README, CLAUDE.md, tracker docs and setup's repair checks use the new names; README gets the old-to-new table.
-- [ ] Bump: workflow, engineering, design and skill-tools major; setup minor; benchmark and t3code patch.
-- [ ] Try the new workflow text on the four development goals and fix what fails. The 24 proof goals are not used here.
+- [x] Rewrite each skill to its Keep column plus only what an observed failure calls for, taken from the development goals or the saved runs in `~/projects/plan-this-results`, never from the 24 proof goals. State outcome, limits, formats and facts; leave the route, the number of agents and the checking to the model.
+- [x] Merges and archive moves per the Skill list; licences move with vendored text (`VENDORED` in `scripts/validate`).
+- [x] `scripts/validate`: drop the router check, update `VENDORED` and `PAIRED`. README, CLAUDE.md, tracker docs and setup's repair checks use the new names; README gets the old-to-new table.
+- [x] Bump: workflow, engineering, design and skill-tools major; setup minor; benchmark and t3code patch.
+- [x] Try the new workflow text on the four development goals and fix what fails. The 24 proof goals are not used here.
 
 **Done when:** `scripts/validate` exits 0; the description target and word targets hold (the two per-run token targets are checked in M5); a line-by-line check of the Keep column against the new files finds every item; a search of tracked and untracked files for calls and paths of the nine removed skills (`/name`, `**name**`, `plugin:name`, `skills/name/`) finds only archive, plans, history docs, the old-to-new table and setup's repair checks, each hit looked at; `plugins/t3code/hooks/compact_context.py` fed a live-state file and plan from a development run prints its Plan path and Build log.
 
@@ -187,3 +187,4 @@ Agent teams: no teams.
 
 - M1 a rig that can tell versions apart (lead: rig; four sub-agents: goals): check pass - example runs in none and current had no foreign plugin or skill, reads of this repo were refused, identical copies judged 85/85 and 94/94, review-this ended APPROVE and named its fallback reviewer, all 34 goals fail on start and pass on solution; deviations: several arms run in one command (`run --arms none,current`) under a lock, because two parallel commands overwrote each other's results row, and the report is `scripts/plan-test report`; loaded skill text is counted from what the run really read; Codex is not reachable inside the run sandbox, so the proof covers review-this with its fallback reviewer; owed: say so in the report; skills: none
 - Plan change after M1: steps 4a-4c may start while step 3 runs. The current arm is a frozen copy of 1db0555, so new text can't affect it, and the rewriters are barred from the proof goals and results.
+- M3 20 skills, written as guidance (three sub-agents: rewrite; lead: joining, final wording): check pass - `scripts/validate` ok, descriptions 654 tokens (target 900, was about 1,634), every Keep item found in the new files, leftover old names only where meant, the t3code hook printed the plan path and Build log of a development run; development goals: new and current both full marks, skill text while planning about 2,900-3,800 tokens against 9,000-12,600, final wording http-postcode-limits $2.29 and cli-notes-move $2.85 (before the last edit $4.33, current $4.58); deviations: word targets hold without fixed format blocks and Markdown symbols; a rewriter had seen the trap kinds named in M1, so three lines were rewritten by an agent that knew only saved development runs; the wording that made plans demand deliberate breaks was removed; `scripts/route-test` deleted with the skill it tested; owed: none; skills: writing-for-agents: its no-op test decided which lines stayed
