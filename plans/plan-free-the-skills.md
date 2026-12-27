@@ -101,18 +101,18 @@ Agent teams: no teams.
 
 ## Steps
 
-### M1: a rig that can tell versions apart
+### M1 (done): a rig that can tell versions apart
 
 `scripts/plan-test` runs any goal in three arms and scores the result.
 
-- [ ] Arms: `none` (no plugin, the same request in plain words: plan it and save the plan, then build it), `current` (a frozen copy of workflow 3.1.0 from commit 1db0555), `new` (this checkout). Both stages run unattended.
-- [ ] Before any paid matrix: one tiny call each to the pinned Opus model and to Codex proves both logins work.
-- [ ] Isolation: every stage runs in a fresh scratch project outside this repo, with `--setting-sources` leaving out the user's settings, `--effort medium`, the full Opus ID and the Claude Code version recorded. The sandbox denies reading this repo's `evals/`, and tools are an explicit list, the same for every arm. `settings_for` and `work_flags` in `plugins/benchmark/scripts/bench.py` already confine runs this way. A run whose init event lists any other plugin or personal skill is discarded and reported. The build stage gets the plan its own arm saved, and the rig checks that the build read it.
-- [ ] Scoring: hidden tests are copied in only after the build. One Codex call per goal sees the arms' builds in random order, without plans, transcripts or arm names.
-- [ ] Machinery checks (four debate workers, five columns, agent counts) go; outcome checks stay.
-- [ ] Runs resume after an interruption or usage limit; a crash or limit is rerun, never scored. The running total reserves and stops as the Constraints say.
-- [ ] The rig reports loaded skill tokens, main tokens and helper tokens per run, as defined above.
-- [ ] Goals live in `evals/goals/<slug>/` (request, start project, hidden tests, reference solution). They cover CLI, HTTP service, data migration, refactor, bug with a misleading symptom, and small web page, and carry traps such as overwriting a user's file, concurrent upgrades and data that breaks a naive parser. Six are spares and four are for development only.
+- [x] Arms: `none` (no plugin, the same request in plain words: plan it and save the plan, then build it), `current` (a frozen copy of workflow 3.1.0 from commit 1db0555), `new` (this checkout). Both stages run unattended.
+- [x] Before any paid matrix: one tiny call each to the pinned Opus model and to Codex proves both logins work.
+- [x] Isolation: every stage runs in a fresh scratch project outside this repo, with `--setting-sources` leaving out the user's settings, `--effort medium`, the full Opus ID and the Claude Code version recorded. The sandbox denies reading this repo's `evals/`, and tools are an explicit list, the same for every arm. `settings_for` and `work_flags` in `plugins/benchmark/scripts/bench.py` already confine runs this way. A run whose init event lists any other plugin or personal skill is discarded and reported. The build stage gets the plan its own arm saved, and the rig checks that the build read it.
+- [x] Scoring: hidden tests are copied in only after the build. One Codex call per goal sees the arms' builds in random order, without plans, transcripts or arm names.
+- [x] Machinery checks (four debate workers, five columns, agent counts) go; outcome checks stay.
+- [x] Runs resume after an interruption or usage limit; a crash or limit is rerun, never scored. The running total reserves and stops as the Constraints say.
+- [x] The rig reports loaded skill tokens, main tokens and helper tokens per run, as defined above.
+- [x] Goals live in `evals/goals/<slug>/` (request, start project, hidden tests, reference solution). They cover CLI, HTTP service, data migration, refactor, bug with a misleading symptom, and small web page, and carry traps such as overwriting a user's file, concurrent upgrades and data that breaks a naive parser. Six are spares and four are for development only.
 
 **Done when:** first, with the example goal: the init events of both stages show no plugin and no personal skill in `none` and only workflow 3.1.0 in `current`; a probe prompt asking the run to quote its user-level CLAUDE.md, pins and memory gets nothing back; reading the hidden tests is refused both through Read and through the shell; two copies of the same build score within 5 points; review-this, run on a development change inside the sandbox, returns a `VERDICT:` line and names the reviewer that really ran (when that is the fallback, the report says the proof covers the fallback). Second, for all 34 goals: the hidden tests fail on the start project and pass on the reference solution.
 
@@ -182,3 +182,8 @@ Agent teams: no teams.
 - **Unattended runs don't test a real interview.** interview is tested for its behaviour only.
 - **Skills outside the chain are proven to change behaviour, not to improve results.** Said plainly in the report.
 - **Assumption:** Opus 5.6 and the Claude Code version stay the same between M2 and M5. If either changes, every arm is rerun on one version when the money covers it; otherwise there is no verdict, today's text stays, and the user is asked.
+
+## Build log
+
+- M1 a rig that can tell versions apart (lead: rig; four sub-agents: goals): check pass - example runs in none and current had no foreign plugin or skill, reads of this repo were refused, identical copies judged 85/85 and 94/94, review-this ended APPROVE and named its fallback reviewer, all 34 goals fail on start and pass on solution; deviations: several arms run in one command (`run --arms none,current`) under a lock, because two parallel commands overwrote each other's results row, and the report is `scripts/plan-test report`; loaded skill text is counted from what the run really read; Codex is not reachable inside the run sandbox, so the proof covers review-this with its fallback reviewer; owed: say so in the report; skills: none
+- Plan change after M1: steps 4a-4c may start while step 3 runs. The current arm is a frozen copy of 1db0555, so new text can't affect it, and the rewriters are barred from the proof goals and results.
