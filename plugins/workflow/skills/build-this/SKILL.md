@@ -24,12 +24,12 @@ You own the build. The plan's **goal**, **Decisions**, **Constraints**, **Work p
 - Code follows KISS, and SOLID when object-oriented.
 - **Parallel work.** Children build the **subagent** and **agent team** items, started together once their dependencies are done, each changing only files it owns. Depart from that only when no child can start or the files or dependencies differ, and log why. If a skill for starting children is installed, load it first; its rules win.
 - **A child's brief** stands alone: outcome, exact check, plan path, its files, what others are touching, whether to commit. It asks no one, reports user decisions back, stops before hard-to-undo steps, and leaves the plan and live state to you. Paste skill lines it needs: a skill name in a sub-agent's brief can end it early. Its report is only a claim.
-- **Missing input:** ask once, at the start, for what an early milestone needs. The rest gets a `TODO(user)` placeholder; where none can stand in, the milestone is blocked.
+- **Missing input:** ask once, at the start, for what an early milestone needs. The rest gets a `TODO(user)` placeholder.
 - **Secrets** stay out of chat, briefs, logs and commits: name the variable, and show `<REDACTED>`.
 
 ## Done
 
-A milestone is done when its Done-when check passed in your own run after the last change. A check with a part nobody ran, such as a browser walk-through with no browser, has not passed: log `check fail (not run)` and leave it unticked. Fix a red check in the code, never by weakening the check; in CI, see [ci.md](ci.md). When real attempts fail, log it as blocked and go on with what doesn't depend on it.
+A milestone is done when its Done-when check passed in your own run after the last change. A check with a part nobody ran has not passed: log `check fail (not run)` and leave it unticked. Never weaken a check to pass it; for CI, see [ci.md](ci.md). When real attempts fail, log it as blocked and go on with the rest.
 
 Tick it in the plan and add its line under `## Build log`, blocked ones too (unticked):
 
@@ -46,7 +46,7 @@ Tick it in the plan and add its line under `## Build log`, blocked ones too (unt
 
 ## Finish
 
-- Have a fresh reader compare the diff since the base with the plan: **review-this**, one pass, or its loop where a miss is costly; without it, a read-only sub-agent. It looks above all for promised behaviour that is missing and tests that still pass with it broken in a scratch copy. Fix what holds up.
-- Re-run every check under **How we'll know it worked** and those the fixes touched; untick what no longer passes.
+- Where a miss would be costly, a fresh reader compares the diff since the base with the request and the plan (**review-this**, else a read-only sub-agent), looking for promised behaviour that is missing or wrong. Fix what holds up.
+- Re-run the checks under **How we'll know it worked**; untick what no longer passes.
 - When every milestone is done, move the plan to `plans/archive/`.
-- Report briefly: what was built, each check's result, choices made for the user, review findings, and what is blocked, not run or left to do.
+- Report briefly: what was built, each check's result, choices made for the user, and what is blocked, not run or left to do.
