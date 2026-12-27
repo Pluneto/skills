@@ -1,6 +1,8 @@
 ---
 name: tdd
 description: "Build a feature or fix a bug test-first, red then green. Use for \"TDD\", \"test-first\" or \"red-green-refactor\"."
+metadata:
+  internal: true
 ---
 
 # Test-driven development

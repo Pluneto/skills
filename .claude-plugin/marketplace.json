@@ -19,7 +19,7 @@
     {
       "name": "engineering",
       "source": "./plugins/engineering",
-      "description": "Engineering practice: tdd, pr, prototype and codebase-design (deep modules, refactoring surveys, glossary and ADRs). Adapted from mattpocock/skills (MIT)."
+      "description": "Engineering practice: pr and codebase-design (deep modules, refactoring surveys, glossary and ADRs). Adapted from mattpocock/skills (MIT)."
     },
     {
       "name": "setup",

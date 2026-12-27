@@ -1,6 +1,8 @@
 ---
 name: prototype
 description: "Build a throwaway prototype to answer a design question: does this logic or state model feel right, or what should this UI look like."
+metadata:
+  internal: true
 ---
 
 # Prototype

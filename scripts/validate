@@ -27,7 +27,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 # Skills copied from mattpocock/skills (MIT): each folder must keep his LICENSE.
-VENDORED = {"tdd", "pr", "prototype", "codebase-design", "review-this", "skill-updater", "wizard", "setup-pluneto-skills"}
+VENDORED = {"pr", "codebase-design", "review-this", "skill-updater", "wizard", "setup-pluneto-skills"}
 BENCH_TESTS = ROOT / "plugins" / "benchmark" / "tests" / "test_bench.py"
 UNIT_TESTS = {f"{plugin} {folder}": ["-m", "unittest", "discover", "-s", str(ROOT / "plugins" / plugin / folder)]
               for plugin, folder in (("t3code", "hooks"), ("t3code", "evals"))}

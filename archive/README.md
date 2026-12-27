@@ -20,3 +20,5 @@ To restore a skill: `git mv archive/<name> plugins/<plugin>/skills/<name>`, remo
 | product-context | 2026-12-27 | design 2.0.2 | Now the PRODUCT.md part of design-review |
 | skill-ozempic | 2026-12-27 | skill-tools 1.0.3 | Now "Slim down" in skill-updater |
 | writing-for-agents | 2026-12-27 | skill-tools 1.0.3 | What a model gets wrong moved to skill-updater |
+| tdd | 2026-12-27 | engineering 1.1.2 | Opus 5.6 passes both its tests 3 of 3 without it. The text here is the shorter rewrite that was tested; the tests are in its `evals/` |
+| prototype | 2026-12-27 | engineering 1.1.2 | Same |

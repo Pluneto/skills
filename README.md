@@ -8,7 +8,7 @@ An agent-skills marketplace: plan-then-build workflows, engineering practice, sk
 |---|---|---|
 | `workflow` | plan-this, interview, option-debate, build-this, research-this, review-this, wizard. Host-neutral: any repo, any harness, code or not | per project |
 | `t3code` | t3-orchestration, dispatch (`/dispatch`). Only for [T3 Code](https://github.com/t3dotgg/t3code); depends on `workflow`, which installs with it | per project or user scope, on T3 Code |
-| `engineering` | tdd, pr, prototype, codebase-design | per project |
+| `engineering` | pr, codebase-design | per project |
 | `skill-tools` | skill-updater, reflect | per project |
 | `benchmark` | setup (`/benchmark:setup`), run (`/benchmark:run`), both user-invoked only. Finds out which Claude model and effort level works best on a project's own tasks. Setup drafts six tasks from the git history, proves each is fair and asks for one approval; run starts with the fastest models at low effort, steps up only while the quality is not good enough, does each task once per setup, and ranks by quality, then speed, then cost (`--prefer cost` puts cost before speed in both); later runs fill in what is missing (a new model, new tasks, an interrupted run). Attempts run on clean copies inside Claude Code's sandbox, on your normal login, and use up your plan's limits. Tasks and scores live in the project's `benchmark/` folder. Claude Code on Linux or WSL2 only | user scope, or per project |
 | `design` | design-review, ui-craft | per project |
@@ -65,9 +65,9 @@ Codex and Copilot read the same `.claude-plugin/` manifests. This repo uses the 
 
 Plugins run with your permissions and skills enter the agent's context, so read what you install.
 
-### Nine skills removed in workflow 4.0
+### Eleven skills removed in workflow 4.0
 
-29 skills became 20 (workflow 4.0, engineering 2.0, design 3.0, skill-tools 2.0). Updating the plugins removes the old names; `/setup:setup-pluneto-skills repair` then fixes the names a repo's own files still use.
+29 skills became 18 (workflow 4.0, engineering 2.0, design 3.0, skill-tools 2.0). Updating the plugins removes the old names; `/setup:setup-pluneto-skills repair` then fixes the names a repo's own files still use.
 
 | Old | Now |
 |---|---|
@@ -75,7 +75,7 @@ Plugins run with your permissions and skills enter the agent's context, so read 
 | `/engineering:improve-codebase-architecture`, `/engineering:domain-modeling` | `/engineering:codebase-design` |
 | `/design:product-context` | `/design:design-review` |
 | `/skill-tools:skill-ozempic`, `/skill-tools:writing-for-agents` | `/skill-tools:skill-updater` |
-| `/workflow:which-skill`, `/workflow:use-available-skills`, `/engineering:diagnosing-bugs` | archived, the model does this by itself |
+| `/workflow:which-skill`, `/workflow:use-available-skills`, `/engineering:diagnosing-bugs`, `/engineering:tdd`, `/engineering:prototype` | archived, the model does this by itself |
 
 ### Moving to workflow 2.0
 

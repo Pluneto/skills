@@ -45,7 +45,7 @@ Run every check and show one table: check, status, fix. After the yes, fix in th
 | 9 | With `workflow`: `plans/archive/` exists | Create `plans/archive/.gitkeep` |
 | 10 | `docs/agents/issue-tracker.md`, if present, passes the checks in [tracker.md](tracker.md) | As it says |
 
-Report as optional, not as a failure, and install or write only what the user picks: `engineering` in a code repo that has `workflow` (tdd, pr, prototype, codebase-design); `t3code` at `workflow`'s scope when the session runs on T3 Code (dispatch and t3-orchestration live there); a tracker doc when `workflow` has none (build-this then uses built-in defaults).
+Report as optional, not as a failure, and install or write only what the user picks: `engineering` in a code repo that has `workflow` (pr, codebase-design); `t3code` at `workflow`'s scope when the session runs on T3 Code (dispatch and t3-orchestration live there); a tracker doc when `workflow` has none (build-this then uses built-in defaults).
 
 ### Removed skills
 
@@ -55,7 +55,7 @@ Report as optional, not as a failure, and install or write only what the user pi
 | improve-codebase-architecture, domain-modeling | `engineering:codebase-design` |
 | product-context | `design:design-review` |
 | skill-ozempic, writing-for-agents | `skill-tools:skill-updater` |
-| which-skill, use-available-skills, diagnosing-bugs | nothing: remove the mention |
+| which-skill, use-available-skills, diagnosing-bugs, tdd, prototype | nothing: remove the mention |
 | solve-this | `workflow:build-this` |
 | handoff, to-questionnaire, to-tickets, wayfinder | nothing: remove the mention |
 

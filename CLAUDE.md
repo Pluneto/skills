@@ -4,7 +4,7 @@
 
 Installed here:
 - `design`: design-review, ui-craft
-- `engineering`: codebase-design, pr, prototype, tdd
+- `engineering`: codebase-design, pr
 - `setup`: setup-pluneto-skills
 - `skill-tools`: reflect, skill-updater
 - `t3code`: dispatch, t3-orchestration
