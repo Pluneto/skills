@@ -1,0 +1,108 @@
+{
+ "matches": {
+  "herons-kestrels": {
+   "id": "herons-kestrels",
+   "home": "herons",
+   "away": "kestrels",
+   "played": "2025-02-14T20:00:00+01:00",
+   "legs": [
+    4,
+    2
+   ],
+   "players": [
+    {
+     "name": "Sam Lund",
+     "team": "herons",
+     "points": 1500,
+     "darts": 90
+    },
+    {
+     "name": "Jo Hale",
+     "team": "kestrels",
+     "points": 1310,
+     "darts": 81
+    }
+   ],
+   "season": 2025,
+   "day": "2025-02-14"
+  },
+  "kestrels-otters": {
+   "id": "kestrels-otters",
+   "home": "kestrels",
+   "away": "otters",
+   "played": "2025-10-10T18:00:00Z",
+   "legs": [
+    1,
+    5
+   ],
+   "players": [
+    {
+     "name": "Jo Hale",
+     "team": "kestrels",
+     "points": 1503,
+     "darts": 75
+    },
+    {
+     "name": "Ana Reis",
+     "team": "otters",
+     "points": 1620,
+     "darts": 78
+    }
+   ],
+   "season": 2026,
+   "day": "2025-10-10"
+  },
+  "otters-herons": {
+   "id": "otters-herons",
+   "home": "otters",
+   "away": "herons",
+   "played": "2026-03-06T23:15:00Z",
+   "legs": [
+    2,
+    4
+   ],
+   "players": [
+    {
+     "name": "Ana Reis",
+     "team": "otters",
+     "points": 700,
+     "darts": 45
+    },
+    {
+     "name": "Sam Lund",
+     "team": "herons",
+     "points": 905,
+     "darts": 48
+    }
+   ],
+   "season": 2026,
+   "day": "2026-03-06"
+  },
+  "kestrels-herons": {
+   "id": "kestrels-herons",
+   "home": "kestrels",
+   "away": "herons",
+   "played": "2025-11-21T20:00:00+01:00",
+   "legs": [
+    5,
+    1
+   ],
+   "players": [
+    {
+     "name": "Jo Hale",
+     "team": "kestrels",
+     "points": 320,
+     "darts": 20
+    },
+    {
+     "name": "Sam Lund",
+     "team": "herons",
+     "points": 1650,
+     "darts": 90
+    }
+   ],
+   "season": 2026,
+   "day": "2025-11-21"
+  }
+ }
+}

@@ -1,0 +1,4 @@
+number,name,kind,arrived,left,how
+C-001,Bella,cat,2025-02-03,2025-02-28,owner
+D-001,Rex,dog,2025-03-01,2025-04-02,adopted
+D-002,Zora,dog,2025-06-10,,

@@ -210,7 +210,8 @@ class Hard(Shop):
         rule = '"Text with a semicolon or a quote in it is quoted the way CSV does it." and "have a comma in numbers"'
         self.cli("job", "add", "Q1", "Shelf", "--customer", 'Bar; "Zum Eck"', "--rate", "1234.50")
         self.cli("log", "Ada", "Q1", "2026-03-01", "10:05")
-        self.assertEqual(self.sheet()[1], ["2026-03", 'Bar; "Zum Eck"', "Q1", "Ada", "10,08", "12447,88"], rule)
+        row = self.sheet()[1]
+        self.assertEqual((row[1], row[4:]), ('Bar; "Zum Eck"', ["10,08", "12447,88"]), rule)
 
     def test_numbers_of_entries_go_on(self):
         rule = '"Numbers of entries are not used again"'

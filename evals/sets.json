@@ -20,19 +20,24 @@
     "big-parcel-lockers",
     "big-workshop-hours",
     "big-purchase-approvals",
-    "big-tree-tablets"
+    "big-tree-tablets",
+    "hunt-dart-league",
+    "hunt-rain-gauges",
+    "big-handbook-markup"
   ],
   "spare": [
-    "http-gift-card-retries",
-    "jobs-batch-runner",
-    "big-handbook-markup"
+    "hunt-heating-bills",
+    "hunt-newsletter-queue",
+    "hunt-fabric-shop",
+    "hunt-shelter-years"
   ],
   "dev": [
     "example",
     "cli-notes-move",
     "fix-class-timetable",
     "http-postcode-limits",
-    "page-seed-library"
+    "page-seed-library",
+    "big-dev-swim-school"
   ],
   "easy": [
     "big-boatyard-plan",
@@ -43,7 +48,9 @@
     "data-pantry-merge",
     "data-recipes-ingredients",
     "http-ad-listing-pages",
+    "http-gift-card-retries",
     "http-theatre-holds",
+    "jobs-batch-runner",
     "page-hall-booking",
     "parse-greenhouse-conf",
     "parse-recipes",

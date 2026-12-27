@@ -1,0 +1,9 @@
+{
+ "name": "Valley dart league",
+ "zone": "Europe/Vienna",
+ "teams": {
+  "kestrels": {"name": "Kestrels"},
+  "otters": {"name": "Otters"},
+  "herons": {"name": "Herons"}
+ }
+}

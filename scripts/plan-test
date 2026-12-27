@@ -43,6 +43,7 @@ STAGE_SECONDS = 3600
 MARGIN = -10
 TOOLS = "Bash Read Write Edit Glob Grep Skill Agent WebSearch WebFetch"
 UNATTENDED = "This run is unattended: there is no user to ask."
+NO_WAIT_LIMIT = {"CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0"}
 FLAGS = ["--setting-sources", "project", "--permission-mode", "acceptEdits", "--allowedTools", TOOLS]
 LOCK = threading.Lock()
 HIDDEN_RUNNER = """
@@ -215,6 +216,20 @@ def helper_tokens(events):
     return agents, sum(u.get("output_tokens", 0) + u.get("cache_creation_input_tokens", 0) for u in seen.values())
 
 
+def cut_off(stream):
+    agents, killed = set(), False
+    for line in Path(stream).read_text(encoding="utf-8").splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if event.get("subtype") == "task_started" and event.get("task_type") == "local_agent":
+            agents.add(event.get("task_id"))
+        elif event.get("subtype") == "task_updated" and event.get("task_id") in agents:
+            killed = killed or (event.get("patch") or {}).get("status") == "killed"
+    return killed
+
+
 def contamination(start, arm):
     plugins = [p["name"] for p in start.get("plugins", []) if p.get("path") != "builtin"]
     wanted = [] if arm == "none" else ["workflow"]
@@ -227,7 +242,7 @@ def stage(args, arm, plugin, work, name, prompt):
     if plugin:
         extra += ["--plugin-dir", str(plugin), "--add-dir", str(plugin)]
     reply = bench.ask(Place(*([plugin] if plugin else [])), str(work / "project"), str(work / f"{name}.jsonl"),
-                      prompt, args.model, args.effort, STAGE_SECONDS, STAGE_CAP, extra)
+                      prompt, args.model, args.effort, STAGE_SECONDS, STAGE_CAP, extra, NO_WAIT_LIMIT)
     if reply.limited:
         raise bench.Paused(f"usage limit: {reply.text[:200]}")
     if reply.uses_credits:
@@ -242,6 +257,7 @@ def stage(args, arm, plugin, work, name, prompt):
             "end": reply.result.get("subtype") or ("timeout" if reply.timed_out else "crash"),
             "seconds": round(reply.seconds), "tokens": reply.tokens, "agents": agents, "helper_tokens": helper,
             "loaded_tokens": loaded_tokens(reply.events, plugin, first) if plugin else 0,
+            "cut_off": cut_off(work / f"{name}.jsonl"),
             "asked_user": any(c.startswith("AskUserQuestion") for c, _, _ in reply.tool_results()),
             "week": (reply.week or {}).get("share")}, reply
 
@@ -285,6 +301,8 @@ def run_goal(args, book, arm, goal):
     row["hidden"] = scored(goal, work / "project")
     if any(row.get(s, {}).get("end") == "crash" for s in ("plan", "build")):
         row["void"] = "crash"
+    if any(row.get(s, {}).get("cut_off") for s in ("plan", "build")):
+        row["void"] = "a helper agent was still working when the session ended"
     book.settle(reserve, "runs", row)
     say = "void" if row.get("void") else says(row["hidden"])
     print(f"{arm:8} {goal:28} {say}  ${row['usd']:.2f}  total ${book.spent():.2f}", flush=True)
@@ -324,6 +342,9 @@ def command_score(args, book):
     with ThreadPoolExecutor(min(args.jobs, 4)) as pool:
         for row, hidden in zip(rows, pool.map(lambda r: scored(r["goal"], root / f"{r['arm']}-{r['goal']}" / "project"), rows)):
             row["hidden"] = hidden
+            if any((root / f"{row['arm']}-{row['goal']}" / f"{s}.jsonl").exists()
+                   and cut_off(root / f"{row['arm']}-{row['goal']}" / f"{s}.jsonl") for s in ("plan", "build")):
+                row["void"] = "a helper agent was still working when the session ended"
             print(f"{row['arm']:8} {row['goal']:28} {says(hidden)}  {hidden['failed'] or ''}", flush=True)
     bench.write_json(book.path, book.data)
 
