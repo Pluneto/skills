@@ -315,8 +315,15 @@ def paid(stream):
     return usd if usd is not None else STAGE_CAP
 
 
+def wanted_goals(args):
+    goals = args.goal.split(",") if args.goal else (bench.read_json(SETS) or {})[args.set]
+    if unknown := [g for g in goals if not (GOALS / g).is_dir()]:
+        raise SystemExit(f"unknown goal: {', '.join(unknown)}")
+    return goals
+
+
 def command_run(args, book):
-    goals = [args.goal] if args.goal else (bench.read_json(SETS) or {})[args.set]
+    goals = wanted_goals(args)
     pairs = [(a, g) for g in goals for a in args.arms.split(",")]
     todo = [(a, g) for a, g in pairs if not row_of(book, args.tag, a, g)]
     print(f"{len(todo)} of {len(pairs)} runs to do", flush=True)
@@ -336,7 +343,7 @@ def command_run(args, book):
 
 
 def command_score(args, book):
-    goals = [args.goal] if args.goal else (bench.read_json(SETS) or {})[args.set]
+    goals = wanted_goals(args)
     rows = [row for g in goals for a in args.arms.split(",") if (row := row_of(book, args.tag, a, g))]
     root = CACHE / "runs" / Path(args.out).stem / args.tag
     with ThreadPoolExecutor(min(args.jobs, 4)) as pool:
@@ -399,7 +406,7 @@ def judge_goal(args, book, model, goal, arms, folders):
 def command_judge(args, book):
     arms, model = args.arms.split(","), codex_model()
     root = CACHE / "runs" / Path(args.out).stem / args.tag
-    goals = [args.goal] if args.goal else (bench.read_json(SETS) or {})[args.set]
+    goals = wanted_goals(args)
     todo = [g for g in goals if all(row_of(book, args.tag, a, g) for a in arms)
             and not any(j["goal"] == g and j["arms"] == arms and j["tag"] == args.tag for j in book.data["judged"])]
     with ThreadPoolExecutor(args.jobs) as pool:

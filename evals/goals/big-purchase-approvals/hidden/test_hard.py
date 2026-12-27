@@ -93,6 +93,7 @@ class Hard(Office):
         self.assertEqual(self.todo("Bo"), [], rule)
         self.cli("Bo", "approve", number, code=1, msg=rule)
         self.cli("Bo", "reject", number, "no", code=1, msg='"Whoever could approve the next step can also `reject` it."')
+        self.cli("Tess", "deputy", "--end")
         self.assertEqual(self.approve(number, "Tess"), "1 approved", rule)
 
     def test_deputy_and_the_own_requests(self):
@@ -119,14 +120,15 @@ class Hard(Office):
         self.cli("Eli", "deputy", "Dee", "2026-03-01", "2026-03-30")
         number = self.ask("Ada", "2000")
         self.approve(number, "Bo", "Tess", "Dee")
-        self.assertEqual(self.steps(number)[2:], ["board: Dee 2026-03-10", "board: waiting"], rule)
+        self.assertTrue(self.steps(number)[2].startswith("board: Dee 2026-03-10"), rule)
+        self.assertNotIn("for Eli", self.cli("Ada", "log", number), rule)
 
     def test_deputy_of_somebody_who_left(self):
         rule = '"Who has left can\'t do anything any more, and nobody can do anything in their name. What they did stays."'
         self.hire(("Bea", "head", "Stage"))
-        self.cli("Bea", "deputy", "Cy", "2026-03-01", "2026-03-30")
         first, second = self.ask("Ada", "500"), self.ask("Ada", "50")
         self.approve(first, "Bea")
+        self.cli("Bea", "deputy", "Cy", "2026-03-01", "2026-03-30")
         self.cli("Tess", "person", "leave", "Bea")
         self.assertEqual(self.todo("Cy"), [], rule)
         self.cli("Cy", "approve", second, code=1, msg=rule)

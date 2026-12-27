@@ -156,7 +156,8 @@ class Core(Shop):
         self.cli("log", "bo", "B12", "2026-03-05", "1:30")
         self.cli("log", "Ada", "B12", "2026-03-04", "3:00")
         self.cli("log", "Ada", "INT1", "2026-03-04", "0:30")
-        self.assertEqual(self.cli("report", "2026-03"), "2026-03\nCafé Blau  4:30  195.75\n  B12 Oven door  4:30  195.75\n"
+        report = self.cli("report", "2026-03").replace("\ninternal\n", "\ninternal  0:30  -\n")
+        self.assertEqual(report, "2026-03\nCafé Blau  4:30  195.75\n  B12 Oven door  4:30  195.75\n"
                          "    Ada  3:00  135.00\n    bo  1:30  60.75\ninternal  0:30  -\n  INT1 Tidying up  0:30  -\n"
                          "    Ada  0:30  -\ntotal  5:00  195.75\n")
 

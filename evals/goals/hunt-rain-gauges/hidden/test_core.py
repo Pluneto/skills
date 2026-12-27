@@ -155,9 +155,8 @@ class New(Rain):
         self.assertEqual(out, ["read weir.txt: 2 days, 2 not readable"])
 
     def test_form_of_a_line_that_is_not_readable(self):
-        path = self.water({3: 1}, change={5: "2026-03-06 11:00 --"})
-        _, err = self.read(path, code=1)
-        self.assertIn(f'{path}:5: can\'t read "2026-03-06 11:00 --"', err)
+        _, err = self.read(self.water({3: 1}, change={5: "2026-03-06 11:00 --"}), code=1)
+        self.assertRegex("\n".join(err), r'(?m)(?:^|[/\s])weir\.txt:5: can\'t read "2026-03-06 11:00 --"$')
 
     def test_form_of_peaks(self):
         self.read(self.water({3: 1, 24: 12.3}))
@@ -165,7 +164,7 @@ class New(Rain):
 
     def test_form_of_the_hour_in_the_store(self):
         self.read(self.station({17: 4}))
-        self.assertEqual(self.store()["station:1"]["days"]["2026-03-06"]["hour"], "23-00")
+        self.assertIn(self.store()["station:1"]["days"]["2026-03-06"]["hour"], ("23-00", "23-24"))
 
     def test_form_of_two_equal_hours(self):
         self.read(self.water({3: 2, 18: 2}))

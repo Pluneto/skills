@@ -81,7 +81,7 @@ class Core(Office):
         self.cli("set", 1, "height", "13.4")
         self.cli("set", 1, "girth", "")
         self.assertEqual(self.sync(), (0, 1, 0, 0))
-        self.assertEqual([self.on_tablet(1)[key] for key in ("height_cm", "girth_cm", "species")], [1340, None, "lime"])
+        self.assertEqual([self.on_tablet(1).get(key) for key in ("height_cm", "girth_cm", "species")], [1340, None, "lime"])
 
     def test_different_fields_of_one_tree(self):
         self.cli("set", 1, "height", "13.4")

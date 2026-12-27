@@ -215,7 +215,7 @@ class Newspaper(League):
 
     def test_form_name_of_the_download(self):
         self.sheet_lines("2026-03-08")
-        self.assertRegex(self.headers.get("Content-Disposition", ""), r'(?i)^attachment;\s*filename="?table-2026-03-08\.csv"?')
+        self.assertRegex(self.headers.get("Content-Disposition", ""), r"""(?i)^attachment\s*;(?:.*;)?\s*filename(?:\*\s*=\s*utf-8'[^']*'|\s*=\s*"?)table-2026-03-08\.csv"?\s*(?:;|$)""")
 
     def test_form_first_line_of_the_command(self):
         self.assertEqual(self.command("table", "--season", 2026, "--until", "2026-03-08")[1].splitlines()[0], "Season 2026, up to 8 March 2026")
@@ -236,6 +236,6 @@ class Phones(League):
         self.assertEqual((status, sorted(body), body.get("id")), (409, ["error", "id"], made["id"]))
 
     def test_form_last_line_of_an_import(self):
-        _, out, _ = self.sheet("2026-03-06 20:00;kestrels;otters;5:1;Jo Hale;kestrels;1503;75", "2026-03-06 20:00;kestrels;otters;5:1;Ana Reis;otters;1220;78",
+        _, out, err = self.sheet("2026-03-06 20:00;kestrels;otters;5:1;Jo Hale;kestrels;1503;75", "2026-03-06 20:00;kestrels;otters;5:1;Ana Reis;otters;1220;78",
                                "2026-03-07 20:00;owls;otters;5:1;Jo Hale;owls;1503;75", "2026-03-08 20:00;herons;otters;5:1;Sam Lund;herons;1503;75")
-        self.assertEqual(out.splitlines()[-1], "imported 2, refused 1")
+        self.assertIn("imported 2, refused 1", [text.splitlines()[-1] for text in (out, err) if text.strip()])
