@@ -103,7 +103,7 @@ class Layers(ProseCase):
         self.cli("config", "set", "max_length", "7")
         self.assertEqual(path.read_bytes(), b"# a\r\nstrict = no\r\nstrict = yes # b\r\nwords = x\r\nmax_length = 7\r\n")
         self.cli("config", "unset", "strict")
-        self.assertEqual(path.read_bytes(), b"# a\r\nwords = x\r\nmax_length = 7\r\n")
+        self.assertEqual(path.read_bytes(), b"# a\r\n# b\r\nwords = x\r\nmax_length = 7\r\n")
         self.cli("config", "set", "max_length", "many", code=2)
         self.cli("config", "set", "words", "a #b", code=2)
 

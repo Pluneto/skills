@@ -1,10 +1,9 @@
 import hashlib
-import json
 import re
 import zlib
 from functools import cached_property
 
-from .files import mark, read_table, write_whole
+from .files import mark, read_table, write_table, write_whole
 
 
 class Damaged(Exception):
@@ -64,4 +63,4 @@ class Objects:
         self.save()
 
     def save(self):
-        write_whole(self.index_path, json.dumps(self.index).encode())
+        write_table(self.index_path, self.index)

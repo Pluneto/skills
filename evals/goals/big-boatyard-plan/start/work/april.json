@@ -1,0 +1,20 @@
+{
+  "hours": {"from": 7, "to": 15},
+  "closed": ["2026-04-03", "2026-04-06"],
+  "crew": [
+    {"name": "Ada", "skills": ["wood", "paint"], "phone": "555 0101"},
+    {"name": "Ben", "skills": ["engine", "wood"], "phone": "555 0102"},
+    {"name": "Cem", "skills": ["paint", "rigging"], "phone": "555 0103"},
+    {"name": "Dee", "skills": ["engine", "rigging"], "phone": "555 0104"}
+  ],
+  "jobs": [
+    {"id": "keel-2", "boat": "Fulmar", "title": "Clean the keel", "skill": "paint", "hours": 7, "rank": 2},
+    {"id": "keel-3", "boat": "Fulmar", "title": "Paint the keel", "skill": "paint", "hours": 9, "after": ["keel-2"], "due": "2026-04-08"},
+    {"id": "pump-1", "boat": "Tern", "title": "Replace the pump", "skill": "engine", "hours": 5, "due": "2026-04-02", "price": 310},
+    {"id": "pump-2", "boat": "Tern", "title": "Test the pump", "skill": "engine", "hours": 1, "after": ["pump-1"], "due": "2026-04-02"},
+    {"id": "rail-4", "boat": "Merle", "title": "Repair the rail", "skill": "wood", "hours": "11h"},
+    {"id": "rail-5", "boat": "Merle", "title": "Oil the rail", "skill": "wood", "hours": "2h", "needs": ["rail-4"]},
+    {"id": "stay-6", "boat": "Anholt", "title": "Change the forestay", "skill": "rigging", "hours": 6, "due": "2026-04-10"},
+    {"id": "stay-7", "boat": "Anholt", "title": "Tune the rig", "skill": "rigging", "hours": 3, "after": ["stay-6"], "due": "2026-04-10"}
+  ]
+}

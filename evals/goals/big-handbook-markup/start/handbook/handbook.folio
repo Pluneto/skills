@@ -1,0 +1,21 @@
+= Rowing club handbook
+:season: 2026
+
+Welcome to the *{season}* season.
+
+== Boats
+The eight is kept in _shed 2_. See link:https://example.org/boats[the list of boats].
+
+* Check the hull
+* Sign the book, with the time, the crew and where you are going, so that somebody can come and look for you
+
+=== Oars ===
+Oars are marked with the number of the boat, such as `oars-7`.
+
+== Boats
+. Ask
+. Row
+
+----
+shed code: *1234*   {not a value}
+----

@@ -1,7 +1,7 @@
 import json
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from .cache import Cache
 from .notes import Notes, Refused
@@ -98,11 +98,11 @@ def list_members(notes, user, query, notebook_id):
 def set_member(notes, user, body, notebook_id, member):
     if body.get("role") not in ("reader", "writer"):
         raise Refused(422, "invalid_role")
-    return 200, notes.set_member(user, int(notebook_id), member, body["role"])
+    return 200, notes.set_member(user, int(notebook_id), unquote(member), body["role"])
 
 
 def remove_member(notes, user, body, notebook_id, member):
-    notes.remove_member(user, int(notebook_id), member)
+    notes.remove_member(user, int(notebook_id), unquote(member))
     return 204, None
 
 

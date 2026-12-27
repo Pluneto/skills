@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS hooks (
     form_id INTEGER NOT NULL REFERENCES forms(id),
     url TEXT NOT NULL,
     secret TEXT NOT NULL,
-    active INTEGER NOT NULL DEFAULT 1
+    active INTEGER NOT NULL DEFAULT 1,
+    hold_until REAL NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS deliveries (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -51,6 +52,8 @@ class Store:
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        if "hold_until" not in {row["name"] for row in self.db.execute("PRAGMA table_info(hooks)")}:
+            self.db.execute("ALTER TABLE hooks ADD COLUMN hold_until REAL NOT NULL DEFAULT 0")
 
     def close(self):
         with self.lock:
@@ -106,22 +109,26 @@ class Store:
 
     def change_hook(self, hook_id, changes):
         with self.lock, self.db:
-            hook = {**self._get("hooks", hook_id), **changes}
-            self.db.execute("UPDATE hooks SET url = :url, secret = :secret, active = :active WHERE id = :id", hook)
+            old = self._get("hooks", hook_id)
+            hook = {**old, **changes}
+            if hook["url"] != old["url"]:
+                hook["hold_until"] = 0
+            self.db.execute("UPDATE hooks SET url = :url, secret = :secret, active = :active, hold_until = :hold_until "
+                            "WHERE id = :id", hook)
             return self._get("hooks", hook_id)
 
     def deliveries(self, hook_id):
         with self.lock:
-            self._get("hooks", hook_id)
-            rows = self.db.execute("SELECT id, submission_id, status, attempts, next_attempt_at FROM deliveries "
-                                   "WHERE hook_id = ? ORDER BY id", (hook_id,))
+            hold_until = self._get("hooks", hook_id)["hold_until"]
+            rows = self.db.execute("SELECT id, submission_id, status, attempts, MAX(next_attempt_at, ?) AS next_attempt_at "
+                                   "FROM deliveries WHERE hook_id = ? ORDER BY id", (hold_until, hook_id))
             return [dict(row) for row in rows]
 
     def due_deliveries(self, now):
         with self.lock:
             rows = self.db.execute("SELECT deliveries.* FROM deliveries JOIN hooks ON hooks.id = hook_id "
-                                   "WHERE status = 'waiting' AND next_attempt_at <= ? AND active "
-                                   "ORDER BY next_attempt_at, deliveries.id", (now,))
+                                   "WHERE status = 'waiting' AND next_attempt_at <= ? AND hold_until <= ? AND active "
+                                   "ORDER BY next_attempt_at, deliveries.id", (now, now))
             return [dict(row) for row in rows]
 
     def record_attempt(self, delivery_id, status, next_attempt_at):
@@ -129,6 +136,10 @@ class Store:
             self.db.execute("UPDATE deliveries SET status = ?, next_attempt_at = ?, attempts = attempts + 1, "
                             "round_attempts = round_attempts + 1 WHERE id = ? AND status = 'waiting'",
                             (status, next_attempt_at, delivery_id))
+
+    def hold_hook(self, hook_id, until):
+        with self.lock, self.db:
+            self.db.execute("UPDATE hooks SET hold_until = MAX(hold_until, ?) WHERE id = ?", (until, hook_id))
 
     def drop_hook(self, hook_id):
         with self.lock, self.db:

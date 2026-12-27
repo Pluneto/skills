@@ -8,7 +8,8 @@ library only.
 `--port 0` picks a free port. The first line printed is `listening on http://127.0.0.1:PORT`.
 
 An upload stores its readings and changes the hourly numbers in one transaction. A reading that comes again replaces the
-one we had. A thread in the server deletes readings that are too old. The website only looks at the hourly numbers.
+one we had. A thread in the server deletes readings that are too old, but not in the 14 days in which
+the device can still correct them. The website only looks at the hourly numbers.
 
     python3 -m counters repair --db counters.db
 

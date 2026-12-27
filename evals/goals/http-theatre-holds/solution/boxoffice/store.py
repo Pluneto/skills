@@ -1,3 +1,4 @@
+import math
 import sqlite3
 from contextlib import contextmanager
 
@@ -166,7 +167,7 @@ class Store:
             show = self._check_sale(db, show_id, email, quantity)
             cursor = db.execute("INSERT INTO holds (show_id, email, quantity, price_cents, expires_at) "
                                 "VALUES (?, ?, ?, ?, ?)",
-                                (show_id, email, quantity, show["price_cents"], int(clock.now()) + HOLD_SECONDS))
+                                (show_id, email, quantity, show["price_cents"], math.ceil(clock.now()) + HOLD_SECONDS))
             return dict(self._hold(db, cursor.lastrowid))
 
     def confirm_hold(self, hold_id):

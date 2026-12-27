@@ -10,7 +10,7 @@ from .render import render_all
 
 def rows_of(path):
     if path.lower().endswith(".json"):
-        yield from json.loads(Path(path).read_text(encoding="utf-8-sig"))
+        yield from json.loads(Path(path).read_text(encoding="utf-8-sig"), parse_float=str, parse_int=str)
         return
     with open(path, encoding="utf-8-sig", newline="") as file:
         yield from csv.DictReader(file)

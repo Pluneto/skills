@@ -33,7 +33,7 @@ def scale_braces(match, by):
     amount, length = measure(text)
     if amount is None or amount.fixed or length != len(text):
         return match[0]
-    return "{" + show(times(amount, by)) + "}"
+    return match[0].replace(text, show(times(amount, by)))
 
 
 def scaled(path, serves):

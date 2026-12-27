@@ -74,14 +74,16 @@ def read_weeks(text):
 
 def weekly(date, weeks):
     first = datetime.date.fromisoformat(date)
+    weeks = min(weeks, (datetime.date.max - first).days // 7 + 1)
     return [(first + datetime.timedelta(weeks=n)).isoformat() for n in range(weeks)]
 
 
 def check_weeks(fields, weeks, bookings, closed):
     problems = []
+    timed = fields["room"] in ROOMS and not check_time(fields["start"]) and not check_time(fields["end"])
     for date in weekly(fields["date"], weeks):
         reason = check_day(datetime.date.fromisoformat(date), closed)
-        other = clash(bookings, fields["room"], date, fields["start"], fields["end"])
+        other = clash(bookings, fields["room"], date, fields["start"], fields["end"]) if timed else None
         if not reason and other:
             reason = f"{ROOMS[fields['room']]} is taken from {other['start']} to {other['end']}."
         if reason:

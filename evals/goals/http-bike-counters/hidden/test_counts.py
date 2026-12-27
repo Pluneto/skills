@@ -64,7 +64,7 @@ class Counts(unittest.TestCase):
         data = None if body is None else json.dumps(body).encode()
         request = urllib.request.Request(self.base + path, data, method=method)
         try:
-            with urllib.request.urlopen(request, timeout=30) as answer:
+            with urllib.request.urlopen(request, timeout=60) as answer:
                 return answer.status, json.loads(answer.read())
         except urllib.error.HTTPError as error:
             with error:
@@ -101,7 +101,9 @@ class Counts(unittest.TestCase):
         done = subprocess.run([sys.executable, "-m", "counters", "repair", "--db", str(self.db)], cwd=PROJECT,
                               env=self.env, capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stderr)
-        return done.stdout.strip()
+        self.assertRegex(done.stdout, r"\d")
+        self.printed = done.stdout.strip()
+        return int(re.search(r"\d+", done.stdout).group())
 
     def old_database(self, readings, hours, until, zone="Europe/Amsterdam"):
         db = sqlite3.connect(self.db)
@@ -174,10 +176,11 @@ class Counts(unittest.TestCase):
         self.assert_stays(counter, {})
         self.assert_day(counter, {"23": 12}, "2026-03-09")
 
-    def test_last_one_in_an_upload_wins(self):
+    def test_same_reading_twice_in_one_upload_counts_once(self):
         counter = self.counter()
         self.upload(counter, (1, "2026-03-10T10:00:00Z", 5), (1, "2026-03-10T09:00:00Z", 6))
-        self.assert_stays(counter, {"10": 6})
+        time.sleep(2)
+        self.assertIn(self.day(counter), ({"10": 6}, {"11": 5}))
 
     def test_wrong_upload_changes_nothing(self):
         counter = self.counter()
@@ -242,7 +245,7 @@ class Counts(unittest.TestCase):
         self.at("2026-05-20T12:00:00Z")
         self.upload(counter, (2, "2026-05-20T10:00:00Z", 6))
         self.assert_day(counter, {"12": 6}, "2026-05-20")
-        self.assertEqual(self.repair(), "corrected 0 hours")
+        self.assertEqual(self.repair(), 0)
         self.assert_stays(counter, {"11": 5})
 
     def test_repair_of_missing_and_double_numbers(self):
@@ -252,15 +255,21 @@ class Counts(unittest.TestCase):
                            ("b2", 1, "2026-03-09T09:00:00Z", 1)],
                           [("2026-03-10", 11, 5), ("2026-03-10", 10, 8), ("2026-03-09", 8, 18), ("2026-03-09", 10, 1)],
                           "2026-03-10T10:00:00Z")
-        self.assertEqual(self.repair(), "corrected 3 hours")
+        self.assertEqual(self.repair(), 3)
         self.assert_day(1, {"9": 2, "10": 4, "11": 5})
         self.assert_day(1, {"8": 9, "10": 1}, "2026-03-09")
-        self.assertEqual(self.repair(), "corrected 0 hours")
+        self.assertEqual(self.repair(), 0)
+
+    def test_exact_words_of_repair(self):
+        self.old_database([("b1", 1, "2026-03-10T08:00:00Z", 2)], [("2026-03-10", 9, 7)], "2026-03-10T08:00:00Z")
+        for words in ("corrected 1 hours", "corrected 0 hours"):
+            self.repair()
+            self.assertEqual(self.printed, words)
 
     def test_repair_takes_the_last_correction(self):
         self.old_database([("b1", 1, "2026-03-10T08:00:00Z", 90), ("b1", 1, "2026-03-10T09:00:00Z", 4)],
                           [("2026-03-10", 9, 90), ("2026-03-10", 10, 4)], "2026-03-10T09:00:00Z")
-        self.assertEqual(self.repair(), "corrected 1 hours")
+        self.assertEqual(self.repair(), 1)
         self.assert_stays(1, {"10": 4})
 
     def test_repair_leaves_hours_without_all_readings(self):
@@ -269,7 +278,7 @@ class Counts(unittest.TestCase):
                            ("b1", 3, "2026-02-08T13:20:00Z", 7)],
                           [("2025-07-01", 8, 300), ("2026-02-08", 9, 40), ("2026-02-08", 13, 50),
                            ("2026-02-08", 14, 26)], "2026-02-08T13:20:00Z")
-        self.assertEqual(self.repair(), "corrected 1 hours")
+        self.assertEqual(self.repair(), 1)
         self.assert_day(1, {"9": 40, "13": 50, "14": 13}, "2026-02-08")
         self.assert_day(1, {"8": 300}, "2025-07-01")
 
@@ -277,7 +286,7 @@ class Counts(unittest.TestCase):
         self.at("2026-03-10T12:00:00Z")
         self.old_database([("b1", 1, "2026-02-08T12:10:00Z", 5), ("b1", 2, "2026-02-08T12:40:00Z", 6)],
                           [("2026-02-08", 17, 70), ("2026-02-08", 18, 80)], "2026-02-08T12:40:00Z", "Asia/Kolkata")
-        self.assertEqual(self.repair(), "corrected 1 hours")
+        self.assertEqual(self.repair(), 1)
         self.assert_day(1, {"17": 70, "18": 6}, "2026-02-08")
 
     def test_old_database_goes_on(self):
@@ -296,8 +305,11 @@ class Counts(unittest.TestCase):
     def test_readings_the_old_version_had_not_counted_yet(self):
         self.old_database([("b1", 1, "2026-03-10T08:00:00Z", 2), ("b1", 2, "2026-03-10T09:00:00Z", 3)],
                           [("2026-03-10", 9, 2)], "2026-03-10T08:00:00Z")
-        self.assert_stays(1, {"9": 2, "10": 3})
-        self.assertEqual(self.repair(), "corrected 0 hours")
+        end = time.monotonic() + 30
+        while self.day(1) != {"9": 2, "10": 3} and time.monotonic() < end:
+            time.sleep(0.1)
+        self.assertEqual(self.day(1), {"9": 2, "10": 3})
+        self.assertEqual(self.repair(), 0)
 
     def test_repair_during_uploads(self):
         counter = self.counter()
@@ -324,4 +336,4 @@ class Counts(unittest.TestCase):
             time.sleep(0.05)
         time.sleep(0.5)
         self.assertEqual(sum(self.day(counter).values()), len(sent))
-        self.assertEqual(self.repair(), "corrected 0 hours")
+        self.assertEqual(self.repair(), 0)

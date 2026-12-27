@@ -1,5 +1,5 @@
+import re
 import secrets
-import threading
 from http import HTTPStatus
 from urllib.parse import parse_qs
 
@@ -15,7 +15,6 @@ def read_post(environ):
 class Survey:
     def __init__(self, form, answers_path):
         self.form, self.answers_path = form, answers_path
-        self.sent, self.lock = set(), threading.Lock()
 
     def shown(self, place, given):
         now = asked(self.form, given)
@@ -50,11 +49,8 @@ class Survey:
             if errors:
                 return self.step(place, ticket, given, errors)
         now = asked(self.form, given)
-        with self.lock:
-            if ticket not in self.sent:
-                answers.append(self.answers_path, {q["id"]: stored(q, given[q["id"]]) if q["id"] in now else ""
-                                                   for q in questions(self.form)})
-                self.sent.add(ticket)
+        answers.append(self.answers_path, {q["id"]: stored(q, given[q["id"]]) if q["id"] in now else ""
+                                           for q in questions(self.form)}, ticket)
         return 303, "", [("Location", "/thanks")]
 
     def handle(self, environ):
@@ -65,7 +61,8 @@ class Survey:
             return 404, pages.missing(), []
         post = read_post(environ) if method == "POST" else {}
         given = {q["id"]: read_answer(q, post.get(pages.PREFIX + q["id"], [])) for q in questions(self.form)}
-        ticket = post.get("ticket", [""])[0] or secrets.token_hex(16)
+        ticket = post.get("ticket", [""])[0]
+        ticket = ticket if re.fullmatch("[0-9a-f]{32}", ticket) else secrets.token_hex(16)
         at, last = post.get("at", [""])[0], len(self.form["sections"])
         place = int(at) if at in {str(n) for n in range(last + 1)} else -1
         go = post.get("go", ["next"])[0]

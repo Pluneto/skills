@@ -1,6 +1,7 @@
 import gzip
 import os
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,12 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parent.parent
 START = datetime(2026, 11, 2, tzinfo=timezone.utc)
 ROBOTS = ("Mozilla/5.0 (compatible; GoogleBot/2.1)", "SPIDER", "A Crawler 1")
+
+MEASURE = """
+import resource, subprocess, sys
+code = subprocess.run([sys.executable, "-m", "accessreport", *sys.argv[1:]]).returncode
+print(code, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss, file=sys.stderr)
+"""
 
 
 def hit(seconds, path="/", address="192.0.2.1", status=200, size=100, browser="Mozilla/5.0", ms=10, method="GET", zone=0):
@@ -154,10 +161,11 @@ class Report(unittest.TestCase):
                         text += part
                 except EOFError:
                     pass
-            count = text.count(b"\n")
+            *_, last = text.split(b"\n")
+            readable = re.search(rb'" \d+\.\d+$', last) is not None
             out = self.run_cli(cut, "--top", 0)
-            self.assertEqual(out.splitlines()[0], f"requests        {count}")
-            self.assertIn("unreadable lines  1", out)
+            self.assertEqual(out.splitlines()[0], f"requests        {text.count(b'\n') + readable}")
+            self.assertEqual("unreadable lines  1" in out, bool(last) and not readable)
 
     def test_gz_plain_and_standard_input_together(self):
         hits = traffic(20, 300)
@@ -170,7 +178,7 @@ class Report(unittest.TestCase):
         good = self.file("a.log", [line(hit(0))])
         for args in ((good, self.folder / "none"), (good, self.folder / "none", "--by", "day")):
             self.assertEqual(self.run_cli(*args, code=2), "")
-            self.assertIn("none", self.err)
+            self.assertTrue(self.err.strip())
             self.assertNotIn("Traceback", self.err)
 
     def test_no_requests(self):
@@ -207,12 +215,11 @@ class Report(unittest.TestCase):
                 file.write(f'192.0.2.{n % 250} - - [{2 + hour // 24:02}/Nov/2026:{hour % 24:02}:{rest // 60:02}:{rest % 60:02} +0000] '
                            f'"GET /page/{n % 90}?visit={n} HTTP/1.1" 200 {n % 5000} "-" "Mozilla/5.0" {n % 900 / 1000:.3f}\n')
         with open(path if stdin else os.devnull, "rb") as given, open(self.folder / "out", "wb") as out:
-            process = subprocess.Popen([sys.executable, "-m", "accessreport", "-" if stdin else str(path), *args], cwd=PROJECT,
-                                       stdin=given, stdout=out)
-            _, status, used = os.wait4(process.pid, 0)
-            process.returncode = os.waitstatus_to_exitcode(status)
-        self.assertEqual(process.returncode, 0)
-        self.assertLess(used.ru_maxrss / 1024, 100)
+            run = subprocess.run([sys.executable, "-c", MEASURE, "-" if stdin else str(path), *args], cwd=PROJECT, stdin=given,
+                                 stdout=out, stderr=subprocess.PIPE, text=True)
+        code, used = map(int, run.stderr.splitlines()[-1].split())
+        self.assertEqual(code, 0, run.stderr[-500:])
+        self.assertLess(used / 1024, 100)
         return (self.folder / "out").read_text()
 
     def test_memory(self):

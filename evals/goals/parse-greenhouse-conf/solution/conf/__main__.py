@@ -60,7 +60,10 @@ def main():
         if name == "list":
             command.add_argument("--origin", action="store_true", help="show where each value comes from")
         command.set_defaults(do=do)
-    args = ap.parse_args()
+    given = sys.argv[1:]
+    if len(given) == 4 and given[0] == "set" and "--" not in given:
+        given.insert(3, "--")
+    args = ap.parse_args(given)
     try:
         return args.do(args)
     except (ConfError, OSError) as error:

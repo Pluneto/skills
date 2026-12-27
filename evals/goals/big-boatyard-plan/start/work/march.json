@@ -1,0 +1,15 @@
+{
+  "closed": ["2026-03-09"],
+  "crew": [
+    {"name": "Ada", "skills": ["wood", "paint"], "phone": "555 0101"},
+    {"name": "Ben", "skills": ["engine", "wood"], "phone": "555 0102"},
+    {"name": "Cem", "skills": ["paint", "rigging"], "phone": "555 0103"}
+  ],
+  "jobs": [
+    {"id": "sand-7", "boat": "Merle", "title": "Sand the hull", "skill": "wood", "hours": 12, "price": 480},
+    {"id": "coat-7", "boat": "Merle", "title": "First coat", "skill": "paint", "hours": 6, "after": ["sand-7"], "due": "2026-03-04"},
+    {"id": "oil-3", "boat": "Anholt", "title": "Change the oil", "skill": "engine", "hours": "3h", "rank": 1},
+    {"id": "mast-3", "boat": "Anholt", "title": "Set the mast", "skill": "rigging", "hours": 5, "needs": ["oil-3"], "due": "2026-03-06"},
+    {"id": "deck-9", "boat": "Tern", "title": "New deck boards", "skill": "wood", "hours": 30, "due": "2026-03-10"}
+  ]
+}

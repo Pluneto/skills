@@ -79,8 +79,11 @@ def show_impact(book, args):
     for name in book.recipes:
         try:
             old, new = (costs.loss_and_total(name, 4)[1] for costs in (now, then))
-        except Mistake as problem:
+        except (Mistake, ValueError, ZeroDivisionError) as problem:
             print(f"{name}: {problem}", file=sys.stderr)
+            continue
+        except KeyError as missing:
+            print(f"{name}: {missing} is missing", file=sys.stderr)
             continue
         if old != new:
             changed = True

@@ -70,7 +70,14 @@ def log_lines(sensor):
 
 
 def append(sensor, line):
-    with locked(sensor), open(log_file(sensor), "a+b") as handle:
+    with locked(sensor):
+        if not log_file(sensor).exists():
+            shutil.rmtree(archive_folder(sensor), ignore_errors=True)
+        add_line(sensor, line)
+
+
+def add_line(sensor, line):
+    with open(log_file(sensor), "a+b") as handle:
         if handle.tell():
             handle.seek(-1, os.SEEK_END)
             if handle.read(1) != b"\n":
@@ -87,8 +94,13 @@ def rename(sensor, new):
             raise GlasshouseError(f"there is a sensor {new} already")
         shutil.rmtree(archive_folder(new), ignore_errors=True)
         if archive_folder(sensor).exists():
-            os.rename(archive_folder(sensor), archive_folder(new))
+            make_folder(archive_folder(new))
+            for path in archive_folder(sensor).glob("*.log.gz"):
+                os.link(path, archive_folder(new) / path.name)
+            sync_folder(archive_folder(new))
         os.rename(log_file(sensor), log_file(new))
+        sync_folder(folder())
+        shutil.rmtree(archive_folder(sensor), ignore_errors=True)
 
 
 def forget(sensor):

@@ -42,13 +42,13 @@ def natural(name):
     return [int(part) if part.isdigit() else part for part in re.split(r"([0-9]+)", name)]
 
 
-def order(photo, name):
+def order(photo, name, label):
     stem = library.file_of(photo).stem
     number = re.search(r"-([0-9]+)$", stem)
-    number = int(number[1]) if number else 1
-    if stem not in (slot(name, 1), slot(name, number)):
-        return natural(stem), 0
-    return natural(slot(name, 1)), 1 if stem == slot(name, 1) else number
+    for wanted in (1, int(number[1]) if number else 1):
+        if stem.lower() == slot(name, wanted).lower():
+            return natural(label), wanted
+    return natural(stem), 0
 
 
 def companion_target(companion, photo, new):
@@ -89,27 +89,43 @@ def plan(data, text, photos):
     moving = set(file_moves({photo: photo for photo in photos}))
     used = {}
     for parent in {library.file_of(photo).parent for photo in photos}:
-        used[parent] = {name for path in parent.iterdir() if path not in moving for name in claimed(path)}
+        entries = {library.file_of(photo) for photo in data["photos"]}
+        others = {path for path in {*parent.iterdir(), *entries} if path.parent == parent and path not in moving}
+        used[parent] = {name for path in others for name in claimed(path)}
 
-    def rank(photo):
-        entry = data["photos"][photo]
-        taken = library.taken_at(entry)
-        return taken is None, taken.timestamp() if taken else 0, order(photo, names[photo]), photo
-    renames = {}
-    for photo in sorted(photos, key=rank):
+    groups = {}
+    for photo in photos:
+        groups.setdefault((library.file_of(photo).parent, names[photo].lower()), []).append(photo)
+
+    def rank(photo, label):
+        taken = library.taken_at(data["photos"][photo])
+        return taken is None, taken.timestamp() if taken else 0, order(photo, names[photo], label), photo
+
+    def take(photo, number):
         path = library.file_of(photo)
-        number = 1
-        while slot(names[photo], number).lower() in used[path.parent]:
-            number += 1
         stem = slot(names[photo], number)
-        used[path.parent].add(stem.lower())
+        needed = {stem.lower(), (stem + path.suffix).lower()}
+        if needed & used[path.parent]:
+            return False
+        used[path.parent] |= needed
         new = path.with_name(stem + path.suffix).relative_to(library.folder()).as_posix()
         if new != photo:
             renames[photo] = new
+        return True
+    renames, waiting = {}, []
+    for (_, label), group in sorted(groups.items()):
+        group.sort(key=lambda photo: rank(photo, label))
+        waiting += group[1:] if take(group[0], 1) else group
+    for photo in waiting:
+        number = 2
+        while not take(photo, number):
+            number += 1
     return dict(sorted(renames.items()))
 
 
 def move_files(moves, then):
+    if len({str(new).lower() for new in moves.values()}) < len(moves):
+        raise PhotoboxError("two files would get the same name, nothing was renamed")
     for old, new in moves.items():
         if new not in moves and os.path.lexists(new):
             raise PhotoboxError(f"{new} is in the way")

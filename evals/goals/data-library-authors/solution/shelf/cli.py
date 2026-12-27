@@ -3,6 +3,8 @@ import sys
 
 from . import books, db, loans
 
+READING = {"find", "loans", "log", "export", "authors"}
+
 
 def parser():
     ap = argparse.ArgumentParser(prog="shelf")
@@ -65,6 +67,8 @@ def main(argv=None):
         con = db.connect()
         try:
             with con:
+                if args.cmd not in READING:
+                    con.execute("BEGIN IMMEDIATE")
                 run(args, con)
         finally:
             con.close()

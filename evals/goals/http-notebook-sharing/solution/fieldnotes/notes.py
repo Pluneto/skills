@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS pages (
     title TEXT NOT NULL,
     text TEXT NOT NULL,
     draft INTEGER NOT NULL DEFAULT 0,
-    changed INTEGER NOT NULL DEFAULT 0
+    changed INTEGER NOT NULL DEFAULT 0,
+    placed INTEGER
 );
 CREATE TABLE IF NOT EXISTS members (
     notebook_id INTEGER NOT NULL REFERENCES notebooks(id),
@@ -23,6 +24,7 @@ CREATE TABLE IF NOT EXISTS members (
     PRIMARY KEY (notebook_id, user)
 );
 """
+PLACE = "COALESCE(placed, pages.id)"
 SEEN_NOTEBOOKS = """
 SELECT notebooks.*, CASE WHEN owner = :user THEN 'owner' ELSE members.role END AS role
 FROM notebooks LEFT JOIN members ON members.notebook_id = notebooks.id AND members.user = :user
@@ -55,6 +57,8 @@ class Notes:
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        if "placed" not in {row["name"] for row in self.db.execute("PRAGMA table_info(pages)")}:
+            self.db.execute("ALTER TABLE pages ADD COLUMN placed INTEGER")
 
     def close(self):
         self.db.close()
@@ -81,6 +85,9 @@ class Notes:
     def _page_view(self, row):
         return {"id": row["id"], "notebook_id": row["notebook_id"], "author": row["writer"],
                 "title": row["title"], "text": row["text"], "draft": bool(row["draft"])}
+
+    def _next_place(self):
+        return self.db.execute(f"SELECT COALESCE(MAX({PLACE}), 0) + 1 FROM pages").fetchone()[0]
 
     def _next_change(self):
         return self.db.execute("SELECT COALESCE(MAX(changed), 0) + 1 FROM pages").fetchone()[0]
@@ -115,7 +122,7 @@ class Notes:
     def pages(self, user, notebook_id):
         with self.lock:
             self._notebook(user, notebook_id)
-            rows = self.db.execute(f"{SEEN_PAGES} AND notebook_id = :id ORDER BY pages.id",
+            rows = self.db.execute(f"{SEEN_PAGES} AND notebook_id = :id ORDER BY {PLACE}, pages.id",
                                    {"user": user, "id": notebook_id})
             return [self._page_view(row) for row in rows]
 
@@ -132,9 +139,9 @@ class Notes:
     def add_page(self, user, notebook_id, title, text, draft):
         with self.lock, self.db:
             self._check_limit(self._notebook(user, notebook_id, *WRITE)["owner"])
-            cursor = self.db.execute("INSERT INTO pages (notebook_id, author, title, text, draft, changed) "
-                                     "VALUES (?, ?, ?, ?, ?, ?)",
-                                     (notebook_id, user, title, text, draft, self._next_change()))
+            cursor = self.db.execute("INSERT INTO pages (notebook_id, author, title, text, draft, changed, placed) "
+                                     "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                                     (notebook_id, user, title, text, draft, self._next_change(), self._next_place()))
             return self._page(user, cursor.lastrowid)
 
     def change_page(self, user, page_id, changes):
@@ -147,6 +154,8 @@ class Notes:
                 raise Refused(*FORBIDDEN)
             if target["owner"] != source["owner"]:
                 self._check_limit(target["owner"])
+            if target["id"] != source["id"]:
+                self.db.execute("UPDATE pages SET placed = ? WHERE id = ?", (self._next_place(), page_id))
             self.db.execute("UPDATE pages SET notebook_id = ?, author = ?, title = ?, text = ?, draft = ?, changed = ? "
                             "WHERE id = ?", (page["notebook_id"], old["author"], page["title"], page["text"],
                                              page["draft"], self._next_change(), page_id))

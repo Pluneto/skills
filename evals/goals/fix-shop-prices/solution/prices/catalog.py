@@ -28,7 +28,7 @@ class Catalog:
 
     def shop(self, shop_id):
         wanted = shop_id.strip().lower()
-        return next((s for s in self.data["shops"] if s["id"].lower() == wanted), None)
+        return next((s for s in self.data["shops"] if s["id"].strip().lower() == wanted), None)
 
     def rate(self, currency):
         return self.data["rates"].get(currency)
@@ -41,9 +41,12 @@ class Catalog:
     def promotions(self, sku):
         return [p for p in self.data["promotions"] if p["sku"] == sku]
 
-    def change(self, part, key, value, fields):
+    def change(self, part, key, value, fields, needed=()):
         with self.lock:
-            row = next((r for r in self.data[part] if r[key].lower() == value.lower()), None)
+            row = next((r for r in self.data[part] if r[key].strip().lower() == value.strip().lower()), None)
+            for name in needed:
+                if name not in {**(row or {}), **fields}:
+                    raise KeyError(name)
             if row is None:
                 row = {key: value}
                 self.data[part].append(row)

@@ -1,5 +1,7 @@
 from collections import Counter, namedtuple
+from heapq import merge
 from itertools import takewhile
+from operator import itemgetter
 
 from .tree import Tree
 
@@ -11,7 +13,8 @@ PER_STATION = 2
 class StopFinder:
     def __init__(self, stops=()):
         self._stops = {}
-        self._tree = Tree()
+        self._trees = {}
+        self._groups = {}
         for stop in stops:
             self.add(stop)
 
@@ -19,21 +22,34 @@ class StopFinder:
         self._stops[stop["id"]] = dict(stop)
         self._place(stop["id"])
 
+    def _group(self, stop):
+        if stop is None or stop.get("lat") is None or stop.get("lon") is None:
+            return None
+        if stop.get("closed"):
+            return ("closed",) if stop.get("replaced_by") is not None else None
+        return "open", stop.get("mode")
+
     def _place(self, stop_id):
-        stop = self._stops[stop_id]
-        if stop.get("lat") is None or stop.get("lon") is None:
-            self._tree.drop(stop_id)
-        else:
-            self._tree.put(stop_id, stop["lat"], stop["lon"])
+        stop = self._stops.get(stop_id)
+        group, old = self._group(stop), self._groups.pop(stop_id, None)
+        if old and old != group:
+            self._trees[old].drop(stop_id)
+        if group:
+            self._trees.setdefault(group, Tree()).put(stop_id, stop["lat"], stop["lon"])
+            self._groups[stop_id] = group
+
+    def _by_distance(self, lat, lon, mode):
+        groups = [group for group in self._trees if not mode or group in (("closed",), ("open", mode))]
+        return merge(*(self._trees[group].from_point(lat, lon) for group in groups), key=itemgetter(0))
 
     def update(self, stop_id, **fields):
         self._stops[stop_id].update(fields)
-        if "lat" in fields or "lon" in fields:
+        if fields.keys() & {"lat", "lon", "closed", "replaced_by", "mode"}:
             self._place(stop_id)
 
     def remove(self, stop_id):
         self._stops.pop(stop_id, None)
-        self._tree.drop(stop_id)
+        self._place(stop_id)
 
     def get(self, stop_id):
         stop = self._stops.get(stop_id)
@@ -50,7 +66,7 @@ class StopFinder:
 
     def _ranked(self, lat, lon, mode):
         seen, group, last = set(), [], None
-        for exact, stop_id in self._tree.from_point(lat, lon):
+        for exact, stop_id in self._by_distance(lat, lon, mode):
             metres = round(exact)
             if metres != last:
                 yield from sorted(group)

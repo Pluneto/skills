@@ -1,3 +1,4 @@
+import unicodedata
 from fractions import Fraction
 from math import ceil
 from pathlib import Path
@@ -26,6 +27,10 @@ def round_up(value, unit):
     return Fraction(ceil(value / 10) * 10) if unit in LARGE and whole >= 1000 else Fraction(whole)
 
 
+def plain(name):
+    return "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c)), name
+
+
 def shopping_list(orders):
     totals, names = {}, {}
     for path, serves in orders:
@@ -37,7 +42,7 @@ def shopping_list(orders):
             place = (key, amount.unit if amount else None)
             totals[place] = totals.get(place, 0) + (amount.high if amount else 0)
     lines = []
-    for (key, unit), total in sorted(totals.items(), key=lambda pair: (pair[0][0], pair[0][1] is None, pair[0][1] or "")):
+    for (key, unit), total in sorted(totals.items(), key=lambda pair: (plain(pair[0][0]), pair[0][1] is None, pair[0][1] or "")):
         if unit is None:
             lines.append(f"- {names[key]}")
         else:

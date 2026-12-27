@@ -18,6 +18,12 @@ def add_donors(data, rows):
     return people
 
 
+def merge_repeats(data):
+    last = {plain_reference(gift.get("reference")): gift for gift in data["gifts"]}
+    data["gifts"] = [gift for gift in data["gifts"]
+                     if not plain_reference(gift.get("reference")) or last[plain_reference(gift["reference"])] is gift]
+
+
 def add_rows(data, rows):
     people = add_donors(data, rows)
     numbers = people.numbers()
@@ -26,6 +32,7 @@ def add_rows(data, rows):
     def key(gift):
         return numbers[gift["donor"]], gift["date"], gift["amount"]
 
+    merge_repeats(data)
     for gift in data["gifts"]:
         reference = plain_reference(gift.get("reference"))
         if reference:

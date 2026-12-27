@@ -1,37 +1,31 @@
 {
   "proof": [
-    "cli-ledger-undo",
     "cli-prose-config",
     "data-greenhouse-archive",
     "data-library-authors",
     "data-members-csv",
-    "data-pantry-merge",
     "fix-donation-letters",
     "fix-shop-prices",
     "fix-snapshot-restore",
-    "http-ad-listing-pages",
     "http-bike-counters",
     "http-notebook-sharing",
-    "http-theatre-holds",
     "jobs-dose-reminders",
     "jobs-form-webhooks",
     "lib-recurrence",
     "lib-resolver",
-    "page-hall-booking",
     "page-visitor-survey",
-    "parse-recipes",
     "parse-subtitles",
     "refactor-access-report",
-    "refactor-notice-templates",
-    "refactor-stop-finder"
+    "big-lost-property",
+    "big-parcel-lockers",
+    "big-workshop-hours",
+    "big-purchase-approvals",
+    "big-tree-tablets"
   ],
   "spare": [
-    "cli-photo-rename",
-    "data-recipes-ingredients",
     "http-gift-card-retries",
     "jobs-batch-runner",
-    "parse-greenhouse-conf",
-    "refactor-recipe-costs"
+    "big-handbook-markup"
   ],
   "dev": [
     "example",
@@ -39,5 +33,22 @@
     "fix-class-timetable",
     "http-postcode-limits",
     "page-seed-library"
+  ],
+  "easy": [
+    "big-boatyard-plan",
+    "big-cue-sheets",
+    "big-museum-places",
+    "cli-ledger-undo",
+    "cli-photo-rename",
+    "data-pantry-merge",
+    "data-recipes-ingredients",
+    "http-ad-listing-pages",
+    "http-theatre-holds",
+    "page-hall-booking",
+    "parse-greenhouse-conf",
+    "parse-recipes",
+    "refactor-notice-templates",
+    "refactor-recipe-costs",
+    "refactor-stop-finder"
   ]
 }

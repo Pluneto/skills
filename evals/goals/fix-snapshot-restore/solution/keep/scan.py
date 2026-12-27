@@ -1,7 +1,6 @@
-import json
 import os
 
-from .files import mark, read_table, write_whole
+from .files import mark, read_table, write_table
 
 
 class Seen:
@@ -17,7 +16,7 @@ class Seen:
         self.files[path] = {"mark": now, "object": name}
 
     def save(self):
-        write_whole(self.path, json.dumps(self.files).encode())
+        write_table(self.path, self.files)
 
 
 def walk(folder):

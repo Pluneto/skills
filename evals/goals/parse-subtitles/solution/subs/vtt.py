@@ -12,6 +12,11 @@ def is_vtt(text):
     return bool(HEADER.fullmatch(text.partition("\n")[0]))
 
 
+def is_times(line):
+    start, arrow, rest = line.partition("-->")
+    return bool(arrow and rest.split() and read_time(start.strip()) is not None and read_time(rest.split()[0]) is not None)
+
+
 def starts(line, *words):
     return line.split(maxsplit=1)[0] in words and line.startswith(words)
 
@@ -24,8 +29,8 @@ def parse(text):
     cues, opening, notes = [], [], []
     for block in blocks("\n" * (size + 1) + "\n".join(lines[size:])):
         whole = "\n".join(line for _, line in block)
-        timed = "-->" in block[0][1] or len(block) > 1 and "-->" in block[1][1]
-        if not timed and starts(block[0][1], "NOTE"):
+        timed = any(is_times(line) for _, line in block[:2])
+        if starts(block[0][1], "NOTE"):
             notes.append(whole)
         elif not timed and not cues and starts(block[0][1], "STYLE", "REGION"):
             opening += [*notes, whole]
@@ -38,7 +43,7 @@ def parse(text):
 
 def read_cue(block, notes):
     name = ""
-    if "-->" not in block[0][1] and len(block) > 1:
+    if len(block) > 1 and not is_times(block[0][1]):
         name, block = block[0][1], block[1:]
     number, line = block[0]
     start, arrow, rest = line.partition("-->")
@@ -68,8 +73,8 @@ def plain_tag(match):
 
 
 def to_srt(text):
-    text = re.sub(r"<[^>]*>", plain_tag, text)
-    return re.sub("|".join(CHARACTERS), lambda m: CHARACTERS[m[0]], text)
+    text = re.sub(rf"</?[A-Za-z][^>]*>|{STAMP.pattern}", plain_tag, text)
+    return full_lines(re.sub("|".join(CHARACTERS), lambda m: CHARACTERS[m[0]], text))
 
 
 def from_srt(text):
@@ -80,4 +85,8 @@ def from_srt(text):
             parts[place] = f"<{tag[1]}{tag[2].lower()}>" if tag else ""
         else:
             parts[place] = part.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    return "".join(parts)
+    return full_lines("".join(parts))
+
+
+def full_lines(text):
+    return "\n".join(line for line in text.split("\n") if line.strip())

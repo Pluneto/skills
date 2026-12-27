@@ -8,6 +8,10 @@ class Unknown(Exception):
     pass
 
 
+def order(ident):
+    return [int(number) for number in ident.split("-")]
+
+
 class Snapshots:
     def __init__(self, root):
         self.root = root / "snapshots"
@@ -16,10 +20,15 @@ class Snapshots:
         return self.root / f"{ident}.json"
 
     def new_id(self):
-        now, extra = datetime.now().strftime("%Y%m%d-%H%M%S"), 1
-        while self.path(f"{now}-{extra}").exists():
-            extra += 1
-        return f"{now}-{extra}"
+        now = datetime.now().strftime("%Y%m%d-%H%M%S-1")
+        newest = max(self.idents(), key=order, default=now)
+        if order(newest) < order(now) or not self.path(newest).exists():
+            return now
+        day, clock, extra = newest.split("-")
+        return f"{day}-{clock}-{int(extra) + 1}"
+
+    def idents(self):
+        return [p.stem for p in self.root.glob("*.json")]
 
     def save(self, ident, snapshot):
         write_whole(self.path(ident), json.dumps(snapshot, indent=1).encode())
@@ -33,7 +42,7 @@ class Snapshots:
             raise Unknown(f"snapshot {ident} was never finished") from None
 
     def all(self):
-        idents = sorted((p.stem for p in self.root.glob("*.json")), key=lambda i: [int(n) for n in i.split("-")])
+        idents = sorted(self.idents(), key=order)
         found = []
         for ident in idents:
             try:

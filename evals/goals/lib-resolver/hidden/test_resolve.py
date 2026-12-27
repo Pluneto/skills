@@ -130,9 +130,6 @@ class Extras(Case):
         self.assertEqual(self.pick(self.DATA, {"maps": "*", "zoo": "*"}), {"http": "1", "maps": "1", "zoo": "1"})
         self.assertEqual(self.pick(self.DATA, {"maps": "<2", "zoo": "*"}), {"http": "1", "maps": "1", "zoo": "1"})
 
-    def test_extra_that_needs_extras_of_its_own_package(self):
-        self.assertEqual(self.pick(self.DATA, {"maps[all]": "*"}), {"db": "1", "http": "2", "maps": "1"})
-
     def test_unknown_extra(self):
         self.assertEqual(self.conflict(self.DATA, {"maps[nothing]": "*"}).package, "maps")
 

@@ -34,6 +34,6 @@ A form has a `title` and `sections`; a section has a `title` and `questions`. Ea
 
 ## The answers file
 
-One line per finished questionnaire: `sent` (UTC) and one column per question, in the order of the form. Only finished questionnaires are in it.
+One line per finished questionnaire: `sent` (UTC) and one column per question, in the order of the form. Only finished questionnaires are in it. `answers.csv.sent` next to it lists the random numbers of the questionnaires that were sent, so that each counts once.
 
 When the form gets a new question, the file already has lines without it. The new column is added at the end and older lines stay as they are, with nothing in the new column. Columns of questions that are gone stay. `survey.answers.append` does this, and the report reads all of it.

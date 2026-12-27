@@ -1,5 +1,4 @@
 import argparse
-import shlex
 import subprocess
 import sys
 
@@ -38,7 +37,10 @@ def check(args):
     if args.view:
         if not values["viewer"]:
             raise ProseError("no viewer is set")
-        subprocess.run(shlex.split(values["viewer"]), input=text, text=True)
+        try:
+            subprocess.run(settings.command(values["viewer"]), input=text, text=True)
+        except OSError as error:
+            raise ProseError(f"viewer does not start: {error}")
     else:
         print(text, end="")
     return 1 if lines and values["strict"] else 0

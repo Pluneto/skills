@@ -12,7 +12,7 @@ def path():
 
 def load():
     if not path().exists():
-        return {"done": [], "undone": []}
+        return {"left": None, "done": [], "undone": []}
     try:
         return json.loads(path().read_text(encoding="utf-8"))
     except ValueError as error:
@@ -23,48 +23,40 @@ def save(history):
     store.write(path(), history, store.mode())
 
 
-def same(one, other):
-    return {**one, "next_id": 0} == {**other, "next_id": 0}
-
-
 def undoable(history, data):
-    steps = []
-    for step in reversed(history["done"]):
-        if not same(step["after"], data):
-            break
-        steps.append(step)
-        data = step["before"]
-    return steps
+    return history["done"][::-1] if history["left"] == data else []
+
+
+def one_line(command):
+    return "".join(c if c.isprintable() else c.encode("unicode_escape").decode() for c in command)
 
 
 def record(command, before, after):
     history = load()
-    done = list(reversed(undoable(history, before)))
-    done.append({"command": command, "before": before, "after": after})
-    save({"done": done[-KEEP:], "undone": []})
+    done = history["done"] if history["left"] == before else []
+    done.append({"command": one_line(command), "before": before, "after": after})
+    save({"left": after, "done": done[-KEEP:], "undone": []})
 
 
-def move(count, source, target, leaves, restores, word):
+def move(count, source, target, restores, word):
     history = load()
     data = store.load()
     steps = history[source][-count:][::-1]
     if len(steps) < count:
         raise LedgerError(f"only {len(steps)} to {word}")
-    now = data
-    for step in steps:
-        if not same(step[leaves], now):
-            raise LedgerError(f"{store.path()} was changed outside ledger, cannot {word}")
-        now = step[restores]
-    store.save({**now, "next_id": max(data["next_id"], now["next_id"])})
+    if history["left"] != data:
+        raise LedgerError(f"{store.path()} was changed outside ledger, cannot {word}")
+    left = {**steps[-1][restores], "next_id": data["next_id"]}
+    store.save(left)
     del history[source][-count:]
     history[target].extend(steps)
-    save(history)
+    save({**history, "left": left})
     return [step["command"] for step in steps]
 
 
 def undo(count):
-    return move(count, "done", "undone", "after", "before", "undo")
+    return move(count, "done", "undone", "before", "undo")
 
 
 def redo(count):
-    return move(count, "undone", "done", "before", "after", "redo")
+    return move(count, "undone", "done", "after", "redo")

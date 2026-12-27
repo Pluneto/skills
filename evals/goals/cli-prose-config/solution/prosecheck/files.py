@@ -28,7 +28,7 @@ def replace(path, text):
 
 
 def ignored(path, patterns):
-    return any(fnmatch(os.path.relpath(path, base) if "/" in pattern else path.name, pattern)
+    return any(fnmatch(os.path.relpath(path, base), os.path.normpath(pattern)) if "/" in pattern else fnmatch(path.name, pattern)
                for base, pattern in patterns)
 
 

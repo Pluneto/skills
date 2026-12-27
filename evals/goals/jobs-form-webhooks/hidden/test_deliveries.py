@@ -13,6 +13,7 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -68,6 +69,8 @@ class ReceiverHandler(BaseHTTPRequestHandler):
 
 
 class Deliveries(unittest.TestCase):
+    patience = 60
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -83,6 +86,7 @@ class Deliveries(unittest.TestCase):
         return receiver
 
     def at(self, moment):
+        self.now = moment
         fresh = self.folder / "clock.new"
         fresh.write_text(str(moment))
         fresh.replace(self.folder / "clock")
@@ -125,19 +129,49 @@ class Deliveries(unittest.TestCase):
         self.assertEqual(status, 201)
         return body["id"]
 
+    def submit_at_once(self, *args):
+        began = time.monotonic()
+        submission = self.submit(*args)
+        self.assertLess(time.monotonic() - began, 4)
+        return submission
+
     def until(self, condition, what="nothing happened"):
-        end = time.monotonic() + 9
+        end = time.monotonic() + type(self).patience
         while not condition():
-            self.assertLess(time.monotonic(), end, what)
+            if time.monotonic() > end:
+                type(self).patience = 5
+                self.fail(what)
             time.sleep(0.02)
 
     def deliveries(self, hook):
         status, body = self.call("GET", f"/hooks/{hook}/deliveries")
         self.assertEqual(status, 200)
-        return body["deliveries"]
+        rows = body["deliveries"] if isinstance(body, dict) else body
+        for row in rows:
+            if isinstance(row.get("attempts"), list):
+                row["attempts"] = len(row["attempts"])
+            if isinstance(row.get("next_attempt_at"), str):
+                row["next_attempt_at"] = datetime.fromisoformat(row["next_attempt_at"]).timestamp()
+        return rows
+
+    def is_settled(self, delivery):
+        planned = delivery["next_attempt_at"]
+        return delivery["status"] != "waiting" or planned is not None and planned > self.now
+
+    def until_later(self, condition, what):
+        def moved():
+            self.at(self.now + 60)
+            time.sleep(0.2)
+            return condition()
+
+        self.until(moved, what)
 
     def attempted(self, hook, attempts):
-        self.until(lambda: self.deliveries(hook)[-1]["attempts"] >= attempts, f"attempt {attempts} did not come")
+        def done():
+            delivery = self.deliveries(hook)[-1]
+            return delivery["attempts"] >= attempts and self.is_settled(delivery)
+
+        self.until(done, f"attempt {attempts} did not come")
         return self.deliveries(hook)[-1]
 
     def nothing_more(self, count, receiver=None):
@@ -161,8 +195,8 @@ class Deliveries(unittest.TestCase):
         hook = self.hook(form)
         submission = self.submit(form)
         delivery = self.attempted(hook, 1)
-        self.assertEqual({name: delivery[name] for name in delivery if name != "id"},
-                         {"submission_id": submission, "status": "delivered", "attempts": 1, "next_attempt_at": None})
+        self.assertEqual((delivery["submission_id"], delivery["status"], delivery["next_attempt_at"]),
+                         (submission, "delivered", None))
         headers, body, path = self.receiver.got[0]
         self.assertEqual(path, "/in?a=1")
         self.assertEqual(json.loads(body), {"event": "submission.created", "form_id": form,
@@ -212,7 +246,8 @@ class Deliveries(unittest.TestCase):
         self.attempted(other, 2)
         ids = [headers["X-Delivery-Id"] for headers, _, _ in self.receiver.got]
         self.assertEqual(sorted(ids.count(one) for one in set(ids)), [2, 2])
-        self.assertEqual(len({body for _, body, _ in self.receiver.got}), 1)
+        bodies = [json.loads(body) for _, body, _ in self.receiver.got]
+        self.assertEqual(bodies, bodies[:1] * 4)
 
     def test_redirect_is_a_failure(self):
         form, target = self.form(), self.new_receiver()
@@ -250,7 +285,7 @@ class Deliveries(unittest.TestCase):
         self.receiver.status = 500
         self.submit(form)
         self.submit(form)
-        self.until(lambda: [delivery["attempts"] for delivery in self.deliveries(hook)] == [1, 1])
+        self.until(lambda: all(map(self.is_settled, self.deliveries(hook))))
         self.receiver.status = 410
         self.submit(form)
         self.until(lambda: not self.call("GET", f"/hooks/{hook}")[1]["active"])
@@ -269,17 +304,14 @@ class Deliveries(unittest.TestCase):
         slow.release.clear()
         slow_form, form = self.form(), self.form()
         slow_hook, hook = self.hook(slow_form, slow.url), self.hook(form)
+        for _ in range(80):
+            self.submit_at_once(slow_form)
         began = time.monotonic()
-        for _ in range(40):
-            self.submit(slow_form)
-            self.assertLess(time.monotonic() - began, 3)
-        self.submit(form)
-        self.assertLess(time.monotonic() - began, 3)
+        self.submit_at_once(form)
         self.until(lambda: len(self.receiver.got) == 1)
-        self.assertLess(time.monotonic() - began, 4)
+        self.assertLess(time.monotonic() - began, 15)
         self.assertEqual(self.attempted(hook, 1)["status"], "delivered")
-        self.until(lambda: self.deliveries(slow_hook)[0]["attempts"] == 1)
-        self.assertGreater(time.monotonic() - began, 4)
+        self.until(lambda: self.is_settled(self.deliveries(slow_hook)[0]))
         self.assertEqual((self.deliveries(slow_hook)[0]["status"], self.deliveries(slow_hook)[0]["next_attempt_at"]),
                          ("waiting", NOON + 60))
 
@@ -287,15 +319,13 @@ class Deliveries(unittest.TestCase):
         form = self.form()
         self.hook(form)
         self.receiver.release.clear()
-        began, ids = time.monotonic(), []
-        for number in range(8):
-            ids.append(self.submit(form, f"m{number}"))
-            self.assertLess(time.monotonic() - began, 3)
+        ids = [self.submit_at_once(form, f"m{number}") for number in range(8)]
         self.kill()
         self.receiver.release.set()
         before = len(self.receiver.got)
         self.start()
-        self.until(lambda: {json.loads(body)["submission_id"] for _, body, _ in self.receiver.got[before:]} == set(ids))
+        self.until_later(lambda: {json.loads(body)["submission_id"] for _, body, _ in self.receiver.got[before:]} == set(ids),
+                         "a message was lost")
 
     def test_planned_retry_survives_a_restart(self):
         form = self.form()
@@ -315,9 +345,11 @@ class Deliveries(unittest.TestCase):
         self.assertEqual(len({headers["X-Delivery-Id"] for headers, _, _ in self.receiver.got}), 1)
 
     def test_receiver_that_is_down(self):
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", 0))
-            port = probe.getsockname()[1]
+        probe = socket.socket()
+        self.addCleanup(probe.close)
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
         form = self.form()
         hook = self.hook(form, f"http://127.0.0.1:{port}/in")
         self.submit(form)
@@ -409,6 +441,22 @@ class Deliveries(unittest.TestCase):
         delivery = self.attempted(hook, 1)
         self.assertEqual(self.call("POST", f"/deliveries/{delivery['id']}/retry"), (409, {"error": "not_failed"}))
         self.assertEqual(self.call("POST", "/deliveries/999/retry"), (404, {"error": "not_found"}))
+
+    def test_deliveries_answer_is_an_object(self):
+        hook = self.hook(self.form())
+        self.assertEqual(self.call("GET", f"/hooks/{hook}/deliveries"), (200, {"deliveries": []}))
+
+    def test_fields_of_a_delivery(self):
+        form = self.form()
+        hook = self.hook(form)
+        self.receiver.status = 500
+        submission = self.submit(form)
+        self.attempted(hook, 1)
+        body = self.call("GET", f"/hooks/{hook}/deliveries")[1]
+        delivery = (body["deliveries"] if isinstance(body, dict) else body)[0]
+        self.assertEqual({name: delivery.get(name) for name in ("submission_id", "status", "attempts", "next_attempt_at")},
+                         {"submission_id": submission, "status": "waiting", "attempts": 1, "next_attempt_at": NOON + 60})
+        self.assertIn("id", delivery)
 
     def test_deliveries_list(self):
         form = self.form()

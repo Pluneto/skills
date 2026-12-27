@@ -29,7 +29,7 @@ def load_form(path):
 
 def check_condition(question, earlier):
     rule = question["show_if"]
-    if not isinstance(rule, dict) or not isinstance(rule.get("is"), list) or "question" not in rule:
+    if not isinstance(rule, dict) or not isinstance(rule.get("is"), list) or not isinstance(rule.get("question"), str):
         raise FormError(f"question {question['id']}: show_if needs a question and a list called is")
     if rule["question"] not in earlier:
         raise FormError(f"question {question['id']}: show_if must refer to a question in an earlier section")

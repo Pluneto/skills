@@ -1,4 +1,5 @@
 import fcntl
+import hashlib
 import json
 import os
 import tempfile
@@ -19,12 +20,20 @@ def write_whole(path, content):
         raise
 
 
+def checksum(table):
+    return hashlib.sha256(json.dumps(table).encode()).hexdigest()
+
+
 def read_table(path):
     try:
-        table = json.loads(path.read_text())
-    except (OSError, ValueError):
+        saved = json.loads(path.read_text())
+        return saved["table"] if saved["checksum"] == checksum(saved["table"]) else {}
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
         return {}
-    return table if isinstance(table, dict) else {}
+
+
+def write_table(path, table):
+    write_whole(path, json.dumps({"checksum": checksum(table), "table": table}).encode())
 
 
 def mark(path):

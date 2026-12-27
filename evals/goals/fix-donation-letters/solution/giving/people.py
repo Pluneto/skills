@@ -21,9 +21,11 @@ class People:
         email, name = plain_email(donor["email"]), plain_name(donor["name"])
         if not email:
             self.without_address.setdefault(name, donor)
-        elif email not in self.by_email:
-            self.by_email[email] = donor
-            self.with_address.setdefault(name, []).append(donor)
+        else:
+            person = self.by_email.setdefault(email, donor)
+            named = self.with_address.setdefault(name, [])
+            if person not in named:
+                named.append(person)
 
     def find(self, email, name):
         if plain_email(email):

@@ -17,24 +17,35 @@ def find(data, cells):
 
 
 def new_values(cells):
-    values = {}
+    values, mistakes = {}, []
     for column in members.COLUMNS[1:]:
         cell = cells.get(column)
         if cell == CLEAR and column == "newsletter":
             values[column] = "no"
         elif cell:
-            values[column] = members.clean(column, "" if cell == CLEAR else sheet.unprotected(cell))
-    return values
+            try:
+                values[column] = members.clean(column, "" if cell == CLEAR else sheet.unprotected(cell))
+            except ClubError as error:
+                mistakes.append(str(error))
+    return values, mistakes
 
 
 def merge(member, values):
     changed = False
     for column, new in values.items():
         old = members.value(member, column)
-        if (new or "") != old and not (column == "newsletter" and old == "refused"):
+        if (new or "") != old.strip() and not (column == "newsletter" and old == "refused"):
             member[column] = new
             changed = True
     return changed
+
+
+def add(result, values):
+    member = {"no": result["next_no"], "name": "", "email": "", "phone": "", "born": None,
+              "joined": date.today().isoformat(), "left": None, "newsletter": "no", **values}
+    result["next_no"] += 1
+    result["members"].append(member)
+    return member
 
 
 def run(data, file):
@@ -42,27 +53,29 @@ def run(data, file):
     counts = {"new": 0, "changed": 0, "unchanged": 0}
     seen, wrong = {}, {}
     for line, cells, too_many in sheet.read(file):
+        if too_many:
+            wrong[line] = "more cells than columns"
+            continue
         try:
-            if too_many:
-                raise ClubError("more cells than columns")
             found = find(data, cells)
-            values = new_values(cells)
-            if found is None:
-                if "name" not in values:
-                    raise ClubError("a new member needs a name")
-                member = {"no": result["next_no"], "name": "", "email": "", "phone": "", "born": None,
-                          "joined": date.today().isoformat(), "left": None, "newsletter": "no", **values}
-                result["next_no"] += 1
-                result["members"].append(member)
-                counts["new"] += 1
-            else:
-                member = members.get(result, found["no"])
-                if member["no"] in seen:
-                    raise ClubError(f"member {member['no']} is in line {seen[member['no']]} already")
-                counts["changed" if merge(member, values) else "unchanged"] += 1
-            seen[member["no"]] = line
         except ClubError as error:
             wrong[line] = str(error)
+            continue
+        values, mistakes = new_values(cells)
+        if found is None:
+            if not cells.get("name"):
+                mistakes.append("a new member needs a name")
+            member = add(result, values)
+            counts["new"] += 1
+        else:
+            member = members.get(result, found["no"])
+            if member["no"] in seen:
+                mistakes.append(f"member {member['no']} is in line {seen[member['no']]} already")
+            else:
+                counts["changed" if merge(member, values) else "unchanged"] += 1
+        seen.setdefault(member["no"], line)
+        if mistakes:
+            wrong[line] = "; ".join(mistakes)
     owners = {}
     for member in result["members"]:
         email = members.value(member, "email").lower()

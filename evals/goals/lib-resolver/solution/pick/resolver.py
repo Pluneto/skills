@@ -67,7 +67,7 @@ class Asked:
 class Search:
     def __init__(self, index, locked, pre):
         self.source, self.locked, self.pre = Source(index), locked, pre
-        self.conflict = None
+        self.conflict = self.second = None
 
     def fits(self, name, version, text, asked):
         return (all(spec.allows(version) for _, spec in asked.specs[name])
@@ -85,8 +85,26 @@ class Search:
         found = [(version, text) for version, text in self.source.versions(name) if self.fits(name, version, text, asked)]
         return sorted(found, key=lambda pair: (self.locked.get(name) != pair[0], not self.allowed(name, pair[0], asked)))
 
-    def fail(self, name, asked):
-        self.conflict = self.conflict or Conflict(name, [(who, spec.text) for who, spec in asked.specs[name]])
+    def fail(self, name, chosen, asked):
+        conflict = name, dict(chosen), asked.copy()
+        self.second = self.second or conflict
+        if not any(self.allowed(name, version, asked) for version, _ in self.candidates(name, asked)):
+            self.conflict = self.conflict or conflict
+
+    def explain(self):
+        package, chosen, asked = self.conflict or self.second
+        skipped = {package}
+        while True:
+            name = min((n for n in asked.specs if n not in chosen and n not in skipped), default=None)
+            if name is None:
+                return Conflict(package, [(who, spec.text) for who, spec in asked.specs[package]])
+            found = self.candidates(name, asked)
+            if found:
+                chosen[name] = found[0]
+                asked.add(f"{name} {found[0][1]}", self.source.requires(name, found[0][1]))
+                self.with_extras(chosen, asked)
+            else:
+                skipped.add(name)
 
     def with_extras(self, chosen, asked):
         done = set()
@@ -98,8 +116,7 @@ class Search:
             for name, extra in waiting:
                 text = chosen[name][1]
                 if extra not in self.source.extras(name, text):
-                    if not self.candidates(name, asked):
-                        self.fail(name, asked)
+                    self.fail(name, chosen, asked)
                     return False
                 asked.add(f"{name} {text}", self.source.extras(name, text)[extra])
                 done.add((name, extra))
@@ -120,17 +137,17 @@ class Search:
     def finished(self, chosen, asked):
         for name, (version, _) in chosen.items():
             if not self.allowed(name, version, asked):
-                if not any(self.allowed(name, other, asked) for other, _ in self.candidates(name, asked)):
-                    self.fail(name, asked)
+                self.fail(name, chosen, asked)
                 return False
         return True
 
     def possible(self, chosen, asked):
         for name in asked.specs:
             if not self.candidates(name, asked):
-                self.fail(name, asked)
+                self.fail(name, chosen, asked)
                 return False
             if name in chosen and not self.fits(name, *chosen[name], asked):
+                self.fail(name, chosen, asked)
                 return False
         return True
 
@@ -142,5 +159,5 @@ def resolve(index, wanted, *, locked=None, update=(), pre=()):
     asked.add("you", read_needs(wanted))
     answer = search.solve({}, asked) if search.possible({}, asked) else None
     if answer is None:
-        raise search.conflict or Conflict(min(asked.specs))
+        raise search.explain()
     return {name: answer[name][1] for name in sorted(answer)}

@@ -1,6 +1,7 @@
 import argparse
 import sys
 from datetime import datetime, timezone
+from itertools import chain
 
 from .count import count, count_by_day
 from .read import all_lines
@@ -17,20 +18,21 @@ def report(numbers, top):
     yield f"errors          {numbers['errors']:.1f}%"
     if numbers["unreadable"]:
         yield f"unreadable lines  {numbers['unreadable']}"
-    if numbers["pages"] and top:
+    if numbers["views"] and top:
         yield ""
         yield "top pages"
-        for page, views in numbers["pages"][:top]:
+        for page, views in numbers["pages"]:
             yield f"{views:6}  {page}"
 
 
-def daily(lines, site, top):
-    days, unreadable = count_by_day(lines, site)
-    parts = [[f"== {datetime.fromtimestamp(start, timezone.utc):%Y-%m-%d} ==", *report(numbers, top)] for start, numbers in days]
+def daily(days, unreadable, top):
+    parts = [chain([f"== {datetime.fromtimestamp(start, timezone.utc):%Y-%m-%d} =="], report(numbers, top)) for start, numbers in days]
     if unreadable:
         parts.append([f"unreadable lines  {unreadable}"])
     for place, part in enumerate(parts):
-        yield from ["", *part] if place else part
+        if place:
+            yield ""
+        yield from part
 
 
 def main(argv=None):
@@ -43,9 +45,9 @@ def main(argv=None):
     try:
         lines = all_lines(args.files)
         if args.by:
-            page = list(daily(lines, args.site, args.top))
+            page = daily(*count_by_day(lines, args.site, args.top), args.top)
         else:
-            page = list(report(count(lines, args.site), args.top))
+            page = report(count(lines, args.site, args.top), args.top)
     except OSError as problem:
         print(problem, file=sys.stderr)
         return 2

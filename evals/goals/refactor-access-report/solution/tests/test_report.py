@@ -82,7 +82,7 @@ class Report(unittest.TestCase):
             visits = Visits()
             for time in order:
                 visits.add(time)
-            self.assertEqual((visits.starts, visits.ends), ([0, 3601, 9000, 10801], [1800, 6800, 9000, 10801]))
+            self.assertEqual((list(visits.starts), list(visits.ends)), ([0, 3601, 9000, 10801], [1800, 6800, 9000, 10801]))
 
     def test_missing_file(self):
         self.assertEqual(self.run_cli(self.file("a.log", line("10:00:00")), str(self.folder / "none"), code=2), "")

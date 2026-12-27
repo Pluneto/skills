@@ -1,0 +1,10 @@
+{
+ "ines": {
+  "role": "desk",
+  "pin": "bb74f84a2ecb412d2a51c5a87f338f96a3af55b098aa538c25feb5dc4cf2c451"
+ },
+ "omar": {
+  "role": "manager",
+  "pin": "1e60af5447030446f9095333316535b09d772483ec77f4547836e59bd36b5e80"
+ }
+}

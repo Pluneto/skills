@@ -8,6 +8,7 @@
 - We never follow a redirect. It could take the data of visitors to a server nobody agreed to, so an answer that isn't
   2xx is a failure.
 - An answer that isn't 2xx within 5 seconds is tried again after 1 minute, 5 minutes, 30 minutes and 2 hours. After five
-  attempts the delivery has failed. With 429 or 503 and `Retry-After` in seconds we wait at least that long.
+  attempts the delivery has failed. With 429 or 503 and `Retry-After` in seconds nothing goes to that hook for at least
+  that long.
 - An answer 410 makes the hook inactive and cancels everything that waits for it.
 - `X-Delivery-Id` is the same for every attempt of one delivery. The same message can arrive twice, so check it.

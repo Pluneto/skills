@@ -44,7 +44,7 @@ def moment_of(date, clock, zone):
 
 def last_due(reminder, zone, since, now):
     date = now.astimezone(zone).date() + DAY
-    first = since.astimezone(zone).date() - DAY
+    first = max(since.astimezone(zone).date(), date - 3 * DAY) - DAY
     while date >= first:
         if falls_on(reminder["every"], date) and date.isoformat() not in reminder["sent_dates"]:
             moment = moment_of(date, reminder["clock"], zone)

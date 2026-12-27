@@ -1,3 +1,4 @@
+from array import array
 from bisect import bisect_right
 
 PAUSE = 30 * 60
@@ -5,7 +6,7 @@ PAUSE = 30 * 60
 
 class Visits:
     def __init__(self):
-        self.starts, self.ends = [], []
+        self.starts, self.ends = array("q"), array("q")
 
     def add(self, time):
         starts, ends = self.starts, self.ends

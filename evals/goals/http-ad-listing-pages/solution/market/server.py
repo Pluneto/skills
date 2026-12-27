@@ -100,10 +100,11 @@ class Handler(BaseHTTPRequestHandler):
         filters = {name: query[name] for name in FILTERS if name in query}
         if filters.get("sort", "newest") not in ORDER:
             raise Problem(400, "bad_request")
-        if "limit" in query or "cursor" in query:
-            if "page" in query or "per_page" in query:
+        given = dict(parse_qsl(url.query, keep_blank_values=True))
+        if "limit" in given or "cursor" in given:
+            if "page" in given or "per_page" in given:
                 raise Problem(400, "bad_request")
-            return self.walk(url, {**filters, "seller": seller}, query)
+            return self.walk(url, {**filters, "seller": seller}, given)
         page = number(query.get("page", "1"), 1, 10**6)
         per_page = number(query.get("per_page", "20"), 1, 100)
         found = self.server.ads.live(seller, **filters)

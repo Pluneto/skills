@@ -47,6 +47,8 @@ class Sender:
     def record(self, delivery, status, retry_after):
         if self.stopping.is_set():
             return
+        if retry_after:
+            self.store.hold_hook(delivery["hook_id"], clock.now() + retry_after)
         if 200 <= status < 300:
             self.store.record_attempt(delivery["id"], "delivered", None)
         elif status == 410:
@@ -55,5 +57,4 @@ class Sender:
         elif delivery["round_attempts"] >= len(DELAYS):
             self.store.record_attempt(delivery["id"], "failed", None)
         else:
-            wait = max(DELAYS[delivery["round_attempts"]], retry_after)
-            self.store.record_attempt(delivery["id"], "waiting", clock.now() + wait)
+            self.store.record_attempt(delivery["id"], "waiting", clock.now() + DELAYS[delivery["round_attempts"]])

@@ -42,7 +42,7 @@ def number(text):
 
 def measure(text):
     match = AMOUNT.match(text)
-    if not match:
+    if not match or text[match.end():].startswith("%"):
         return None, 0
     fixed, low, high, unit = match.groups()
     unit = UNITS[unit.lower()] if unit else ""

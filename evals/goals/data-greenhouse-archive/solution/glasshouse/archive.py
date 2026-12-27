@@ -11,8 +11,9 @@ def lines(sensor):
     return found
 
 
-def without_repeats(found):
-    return list(dict.fromkeys(reversed(found)))[::-1]
+def joined(old, moved):
+    both = next(size for size in range(min(len(old), len(moved)), -1, -1) if old[len(old) - size:] == moved[:size])
+    return old + moved[both:]
 
 
 def archive(sensor, before):
@@ -22,7 +23,7 @@ def archive(sensor, before):
         for line in store.log_lines(sensor):
             reading = readings.parse(line)
             if reading and reading.at.date() < before:
-                months.setdefault(reading.at.strftime("%Y-%m"), []).append(line.rstrip(b"\r\n") + b"\n")
+                months.setdefault(reading.at.strftime("%Y-%m"), []).append(line if line.endswith((b"\n", b"\r")) else line + b"\n")
             else:
                 stay.append(line)
         if not months:
@@ -32,6 +33,6 @@ def archive(sensor, before):
         for month, moved in sorted(months.items()):
             path = folder / f"{month}.log.gz"
             old = gzip.decompress(path.read_bytes()).splitlines(keepends=True) if path.exists() else []
-            store.replace(path, gzip.compress(b"".join(without_repeats(old + moved))))
+            store.replace(path, gzip.compress(b"".join(joined(old, moved))))
         store.replace(store.log_file(sensor), b"".join(stay))
         return sum(len(moved) for moved in months.values())

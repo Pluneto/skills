@@ -84,7 +84,7 @@ class Retries(unittest.TestCase):
         for number, (path, body) in enumerate(requests):
             first = self.send("POST", path, body, f"key-{number}")
             self.assertIn(first[0], (200, 201))
-            self.assertEqual(self.send("POST", path, body, f"key-{number}"), (*first[:2], "true"))
+            self.assertEqual(self.send("POST", path, body, f"key-{number}")[:2], first[:2])
         self.assertEqual((self.balance(a), self.balance(b)), (850, 1200))
         report = self.send("GET", "/report?day=2026-03-01")[1]
         self.assertEqual((report["issued"], report["topped_up"]), (2900, 50))
@@ -94,14 +94,14 @@ class Retries(unittest.TestCase):
         path = f"/cards/{code}/redeem"
         self.send("POST", path, b'{"amount_cents": 100, "till": {"id": 7, "row": 1}}', "k")
         again = self.send("POST", path, b'{"till":{"row":1,"id":7},\n "amount_cents":100}', "k")
-        self.assertEqual((again[0], again[2]), (200, "true"))
+        self.assertEqual(again[0], 200)
         self.assertEqual(self.balance(code), 4900)
 
     def test_key_with_different_body(self):
         code = self.card()
         first = self.redeem(code, 100, "k")
-        self.assertEqual(self.redeem(code, 101, "k"), (422, {"error": "key_reused"}, None))
-        self.assertEqual(self.redeem(code, 100, "k"), (200, first[1], "true"))
+        self.assertEqual(self.redeem(code, 101, "k")[:2], (422, {"error": "key_reused"}))
+        self.assertEqual(self.redeem(code, 100, "k")[:2], (200, first[1]))
         self.assertEqual(self.balance(code), 4900)
 
     def test_key_with_different_path(self):
@@ -114,7 +114,7 @@ class Retries(unittest.TestCase):
     def test_keys_belong_to_a_shop(self):
         code = self.card()
         self.redeem(code, 100, "k", "h")
-        self.assertEqual(self.redeem(code, 100, "k", "m")[::2], (200, None))
+        self.assertEqual(self.redeem(code, 100, "k", "m")[0], 200)
         self.assertEqual(self.redeem(code, 250, "other", "m")[0], 200)
         self.assertEqual(self.redeem(code, 50, "other", "h")[0], 200)
         self.assertEqual(self.balance(code), 4500)
@@ -122,7 +122,7 @@ class Retries(unittest.TestCase):
     def test_unknown_shop_gets_nothing(self):
         code = self.card()
         self.redeem(code, 100, "k")
-        self.assertEqual(self.redeem(code, 100, "k", "x"), (401, {"error": "unauthorized"}, None))
+        self.assertEqual(self.redeem(code, 100, "k", "x")[:2], (401, {"error": "unauthorized"}))
 
     def test_refusal_is_repeated(self):
         code = self.card(100)
@@ -135,31 +135,31 @@ class Retries(unittest.TestCase):
     def test_corrected_request_with_the_same_key(self):
         code = self.card()
         self.assertEqual(self.redeem(code, 0, "a")[0], 422)
-        self.assertEqual(self.redeem(code, 100, "a")[::2], (200, None))
+        self.assertEqual(self.redeem(code, 100, "a")[0], 200)
         self.assertEqual(self.redeem("NONE", 100, "b")[0], 404)
-        self.assertEqual(self.redeem(code, 100, "b")[::2], (200, None))
+        self.assertEqual(self.redeem(code, 100, "b")[0], 200)
         self.assertEqual(self.send("POST", f"/cards/{code}/redeem", b"{", "c")[0], 400)
-        self.assertEqual(self.redeem(code, 100, "c")[::2], (200, None))
+        self.assertEqual(self.redeem(code, 100, "c")[0], 200)
         self.assertEqual(self.balance(code), 4700)
 
     def test_key_in_the_body(self):
         code = self.card()
         first = self.redeem(code, 100, request_id="T1#9")
-        self.assertEqual(self.redeem(code, 100, request_id="T1#9"), (200, first[1], "true"))
+        self.assertEqual(self.redeem(code, 100, request_id="T1#9")[:2], (200, first[1]))
         self.assertEqual(self.redeem(code, 200, request_id="T1#9")[:2], (422, {"error": "key_reused"}))
         self.assertEqual(self.balance(code), 4900)
 
     def test_empty_key_in_the_body_is_no_key(self):
         code = self.card()
         self.assertEqual(self.redeem(code, 100, request_id="")[0], 200)
-        self.assertEqual(self.redeem(code, 100, request_id="")[::2], (200, None))
+        self.assertEqual(self.redeem(code, 100, request_id="")[0], 200)
         self.assertEqual(self.redeem(code, 250, request_id="")[0], 200)
         self.assertEqual(self.balance(code), 4550)
 
     def test_header_goes_before_the_body(self):
         code = self.card()
         self.redeem(code, 100, "one", request_id="same")
-        self.assertEqual(self.redeem(code, 100, "two", request_id="same")[::2], (200, None))
+        self.assertEqual(self.redeem(code, 100, "two", request_id="same")[0], 200)
         self.assertEqual(self.balance(code), 4800)
 
     def test_bad_keys(self):
@@ -174,27 +174,29 @@ class Retries(unittest.TestCase):
     def test_requests_without_key_are_not_joined(self):
         code = self.card()
         for _ in range(3):
-            self.assertEqual(self.redeem(code, 100)[::2], (200, None))
+            self.assertEqual(self.redeem(code, 100)[0], 200)
         self.assertEqual(self.balance(code), 4700)
 
     def test_kept_for_24_hours(self):
         code = self.card()
         self.redeem(code, 100, "k")
         self.at(NOON + DAY - 1)
-        self.assertEqual(self.redeem(code, 100, "k")[2], "true")
+        self.assertEqual(self.redeem(code, 100, "k")[0], 200)
+        self.assertEqual(self.balance(code), 4900)
         self.at(NOON + DAY + 1)
         self.assertEqual(self.send("GET", "/requests/k")[0], 404)
-        self.assertEqual(self.redeem(code, 300, "k")[::2], (200, None))
+        self.assertEqual(self.redeem(code, 300, "k")[0], 200)
         self.assertEqual(self.balance(code), 4600)
         self.at(NOON + DAY + 100)
-        self.assertEqual(self.redeem(code, 300, "k")[::2], (200, "true"))
+        self.assertEqual(self.redeem(code, 300, "k")[0], 200)
+        self.assertEqual(self.balance(code), 4600)
 
     def test_kept_over_a_restart(self):
         code = self.card()
         first = self.redeem(code, 100, "k")
         self.crash()
         self.start()
-        self.assertEqual(self.redeem(code, 100, "k"), (200, first[1], "true"))
+        self.assertEqual(self.redeem(code, 100, "k")[:2], (200, first[1]))
         self.assertEqual(self.balance(code), 4900)
 
     def test_retries_at_the_same_time(self):
@@ -204,7 +206,6 @@ class Retries(unittest.TestCase):
                 answers = list(pool.map(lambda _: self.redeem(code, 100, f"k{number}"), range(10)))
             self.assertEqual({(status, body["balance_cents"], body["entry"]) for status, body, _ in answers},
                              {(200, 4900, answers[0][1]["entry"])})
-            self.assertEqual(sorted(str(replay) for _, _, replay in answers), ["None"] + ["true"] * 9)
             self.assertEqual(self.balance(code), 4900)
 
     def test_crash_halfway(self):

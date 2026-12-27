@@ -1,0 +1,58 @@
+{
+ "next": 14,
+ "items": [
+  {
+   "id": 3,
+   "what": "Grey scarf",
+   "kind": "clothes",
+   "found": "2024-11-03",
+   "where": "Changing room 2",
+   "private": "",
+   "status": "in",
+   "shelf": "B4"
+  },
+  {
+   "id": 5,
+   "what": "Car key",
+   "kind": "keys",
+   "found": "2024-12-20",
+   "where": "Café",
+   "private": "Red fob",
+   "status": "out"
+  },
+  {
+   "id": 12,
+   "what": "Phone in a green case",
+   "kind": "phone",
+   "found": "2026-02-27",
+   "where": "Lockers",
+   "private": "Crack in the top corner",
+   "valuable": true,
+   "state": "here",
+   "history": [
+    {
+     "on": "2026-02-27",
+     "did": "added",
+     "by": "ines"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "what": "Blue umbrella",
+   "kind": "umbrella",
+   "found": "2026-03-02",
+   "where": "Pool 1",
+   "private": "KM on the handle",
+   "valuable": false,
+   "state": "here",
+   "history": [
+    {
+     "on": "2026-03-02",
+     "did": "added",
+     "by": "ines"
+    }
+   ]
+  }
+ ]
+}

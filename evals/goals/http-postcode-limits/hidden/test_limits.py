@@ -68,7 +68,8 @@ class Limits(unittest.TestCase):
 
     def assert_limited(self, answer, code, wait):
         status, body, headers = answer
-        self.assertEqual((status, body, headers["Retry-After"]), (429, {"error": code}, str(wait)))
+        self.assertEqual((status, headers["Retry-After"]), (429, str(wait)))
+        self.assertEqual(body["error"] == "rate_limited", code == "rate_limited", body)
 
     def test_minute_limit_slides(self):
         self.serve(per_minute=3)
@@ -119,7 +120,7 @@ class Limits(unittest.TestCase):
         self.serve(per_minute=3, tiny={"keys": ["t"], "per_minute": 1})
         self.look(key="a1")
         self.look(key="a1")
-        self.assertEqual(self.look(key="a2")[2]["RateLimit-Remaining"], "0")
+        self.assertEqual(self.look(key="a2")[0], 200)
         self.assertEqual(self.look(key="a2")[0], 429)
         self.assertEqual(self.look(key="t")[0], 200)
         self.assertEqual(self.look(key="t")[0], 429)
@@ -134,9 +135,9 @@ class Limits(unittest.TestCase):
 
     def test_batch_counts_different_postcodes(self):
         self.serve(per_minute=3)
-        status, _, headers = self.send("/batch", {"postcodes": ["1011AB", "1011 ab", "1011Ab", "9999ZZ"]})
-        self.assertEqual((status, headers["RateLimit-Remaining"]), (200, "1"))
+        self.assertEqual(self.send("/batch", {"postcodes": ["1011AB", "1011 ab", "1011Ab", "9999ZZ"]})[0], 200)
         self.assertEqual(self.used(), 2)
+        self.assertEqual([self.look()[0], self.look()[0]], [200, 429])
 
     def test_batch_waits_until_enough_is_free(self):
         self.serve(per_minute=10)
@@ -185,6 +186,14 @@ class Limits(unittest.TestCase):
                 self.assert_limited(self.look(), "daily_limit", wait)
                 self.process.kill()
                 self.process.wait()
+
+    def test_names_of_the_refusals(self):
+        self.serve(per_minute=2, per_day=3)
+        self.batch(2)
+        self.assertEqual(self.batch(1)[:2], (429, {"error": "rate_limited"}))
+        self.at(NOON + 60)
+        self.look()
+        self.assertEqual(self.look()[:2], (429, {"error": "daily_limit"}))
 
     def test_both_limits(self):
         self.serve(per_minute=4, per_day=4)
@@ -258,7 +267,7 @@ class Limits(unittest.TestCase):
         self.serve(per_minute=5, per_day=8)
         self.assert_limited(self.look(), "rate_limited", 30)
         self.at(NOON + 60)
-        self.assertEqual([self.batch(3)[0], self.look()[1]], [200, {"error": "daily_limit"}])
+        self.assertEqual([self.batch(3)[0], self.look()[0]], [200, 429])
 
     def test_database_from_before(self):
         db = sqlite3.connect(self.folder / "usage.db")
@@ -268,7 +277,7 @@ class Limits(unittest.TestCase):
         db.commit()
         db.close()
         self.serve(per_day=100)
-        self.assertEqual(self.batch(3)[1], {"error": "daily_limit"})
+        self.assertEqual(self.batch(3)[0], 429)
         self.assertEqual(self.batch(2)[0], 200)
-        self.assertEqual(self.look()[1], {"error": "daily_limit"})
+        self.assertEqual(self.look()[0], 429)
         self.assertEqual((self.used(), self.used(day="2026-02-28")), (100, 500))

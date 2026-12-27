@@ -8,6 +8,10 @@ class Mistake(Exception):
     pass
 
 
+class Loop(Mistake):
+    pass
+
+
 def load(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
@@ -19,7 +23,7 @@ def exact(number):
 class Book:
     def __init__(self, data):
         self.ingredients, self.recipes = data["ingredients"], data["recipes"]
-        self.sound, self.lines = set(), {}
+        self.sound, self.broken, self.lines = set(), {}, {}
 
     def recipe(self, name):
         if name not in self.recipes:
@@ -38,12 +42,24 @@ class Book:
         return self.lines[name]
 
     def check(self, name):
-        way, waiting = {name: None}, [(name, iter(self.uses(name)))]
+        way = {name: None}
+        try:
+            self.follow(name, way)
+        except Loop:
+            raise
+        except (Mistake, ValueError) as problem:
+            self.broken.update(dict.fromkeys(way, str(problem)))
+            raise
+
+    def follow(self, name, way):
+        waiting = [(name, iter(self.uses(name)))]
         while waiting:
             current, rest = waiting[-1]
             for item, _ in rest:
                 if item in way:
-                    raise Mistake("loop: " + " > ".join([*way, item]))
+                    raise Loop("loop: " + " > ".join([*way, item]))
+                if item in self.broken:
+                    raise Mistake(self.broken[item])
                 if item in self.recipes and item not in self.sound:
                     way[item] = None
                     waiting.append((item, iter(self.uses(item))))

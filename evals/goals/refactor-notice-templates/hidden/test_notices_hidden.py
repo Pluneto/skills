@@ -312,9 +312,9 @@ class Notices(unittest.TestCase):
             f"{{{{#if column {n % 50}}}}}\n  {{{{Column {n % 60}}}}}   {{{{column {n * 7 % 60}}}}}   {{{{Column_{n * 3 % 60}|none}}}}\n"
             "  {{#if column 7 = x}}\n  Some text {{column 9}}, {{column 10}}\n  {{/if}}\n{{/if}}\n" for n in range(50))
         records = [{f"column_{n}": f"value {n} of {row}" for n in range(60)} for row in range(5000)]
-        began = time.perf_counter()
+        began = time.process_time()
         for count, result in enumerate(render_all(template, records)):
-            self.assertLess(time.perf_counter() - began, 10, f"only {count} notices")
+            self.assertLess(time.process_time() - began, 10, f"only {count} notices")
         self.assertEqual(tuple(result), old_render(template, records[-1]))
 
 

@@ -10,7 +10,6 @@ from zoneinfo import ZoneInfo
 from . import schedule, times
 
 MAX_LATE = timedelta(hours=3)
-KEEP_DATES = 5
 
 
 class UnknownReminder(Exception):
@@ -68,7 +67,7 @@ class Book:
 
     def set_zone(self, person, zone, now):
         with self.change() as data:
-            if data["zones"].get(person) == zone:
+            if data["zones"].get(person, "UTC") == zone:
                 return
             data["zones"][person] = zone
             for reminder in data["reminders"]:
@@ -114,13 +113,27 @@ class Book:
 
     def tick(self, now):
         with self.change() as data:
+            self._finish_outbox(data)
             due = [(reminder, self._due(data, reminder, now)) for reminder in data["reminders"]]
             lines = [{"reminder": reminder["id"], "person": reminder["person"], "text": reminder["text"],
                       "due": moment, "sent_at": times.to_text(now)} for reminder, moment in due if moment]
-            self.save(data)
             if lines:
-                with self.outbox.open("a", encoding="utf-8") as outbox:
-                    outbox.write("".join(json.dumps(line, ensure_ascii=False) + "\n" for line in lines))
+                size = self.outbox.stat().st_size if self.outbox.exists() else 0
+                data["unwritten"] = {"size_before": size, "lines": lines}
+                self.save(data)
+                self._finish_outbox(data)
+
+    def _finish_outbox(self, data):
+        unwritten = data.get("unwritten")
+        if not unwritten:
+            return
+        text = "".join(json.dumps(line, ensure_ascii=False) + "\n" for line in unwritten["lines"]).encode()
+        with self.outbox.open("ab") as outbox:
+            written = outbox.tell() - unwritten["size_before"]
+            if 0 <= written < len(text):
+                outbox.truncate(unwritten["size_before"])
+                outbox.write(text)
+        del data["unwritten"]
 
     def _due(self, data, reminder, now):
         if "every" not in reminder:
@@ -134,8 +147,7 @@ class Book:
         if found is None:
             return None
         date, moment = found
-        reminder["since"] = times.to_text(moment)
         if now - moment > MAX_LATE:
             return None
-        reminder["sent_dates"] = [*reminder["sent_dates"], date.isoformat()][-KEEP_DATES:]
+        reminder["sent_dates"] = [*reminder["sent_dates"], date.isoformat()]
         return times.to_text(moment)

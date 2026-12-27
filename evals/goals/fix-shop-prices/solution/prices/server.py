@@ -7,8 +7,14 @@ from . import answers
 from .answers import Refused
 from .cache import Cache
 from .catalog import Catalog
+from .pricing import is_moment, is_number
 
 KNOWN = ("category", "currency")
+
+
+def require(usable, name):
+    if not usable:
+        raise Refused(400, f"{name} can't be used")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -29,7 +35,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def refuse(self, problem):
-        self.reply(problem.status, *answers.as_json({"error": str(problem)}))
+        self.reply(problem.status, *answers.as_json({"error": str(problem)}), [("Cache-Control", "no-store")])
 
     def shop(self):
         name = self.headers.get("X-Shop")
@@ -87,7 +93,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, *answers.quote(self.server.catalog, self.shop(), order))
             if path != "/promotions":
                 raise Refused(404, "no such address")
-            self.server.catalog.add_promotion({k: order[k] for k in ("sku", "percent", "from", "until")})
+            promotion = {k: order[k] for k in ("sku", "percent", "from", "until")}
+            require(is_number(promotion["percent"], most=100), "percent")
+            require(is_moment(promotion["from"]), "from")
+            require(is_moment(promotion["until"]), "until")
+            self.server.catalog.add_promotion(promotion)
             self.reply(200, *answers.as_json({"ok": True}))
         except KeyError as missing:
             self.refuse(Refused(400, f"{missing} is missing"))
@@ -101,11 +111,15 @@ class Handler(BaseHTTPRequestHandler):
             name = unquote(name)
             catalog = self.server.catalog
             if part == "products" and name:
-                catalog.change("products", "sku", name,
-                               {k: v for k, v in fields.items() if k in ("name", "category", "price", "floor")})
-            elif part == "shops" and name:
-                catalog.change("shops", "id", name, {"discount": fields["discount"]})
+                fields = {k: v for k, v in fields.items() if k in ("name", "category", "price", "floor")}
+                require(is_number(fields.get("price", 0)), "price")
+                require(is_number(fields.get("floor") or 0), "floor")
+                catalog.change("products", "sku", name, fields, ["price"])
+            elif part == "shops" and name.strip():
+                require(is_number(fields["discount"], most=100), "discount")
+                catalog.change("shops", "id", name.strip(), {"discount": fields["discount"]})
             elif part == "rates" and name:
+                require(is_number(fields["rate"]), "rate")
                 catalog.set_rate(name, fields["rate"])
             else:
                 raise Refused(404, "no such address")

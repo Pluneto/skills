@@ -58,11 +58,10 @@ def book(store, method, environ):
         errors = rules.check(values, bookings, closed)
         if weeks is None:
             errors["weeks"] = "Give a number from 1 to 12."
-        elif weeks > 1 and not set(errors) - {"date", "start"} and rules.read_date(values["date"]) \
-                and not rules.check_time(values["start"]):
+        elif weeks > 1 and rules.read_date(values["date"]):
             problems = rules.check_weeks(values, weeks, bookings, closed)
             if problems:
-                errors = {"date": problems}
+                errors["date"] = problems
         if not errors:
             records = [add(data, {**values, "date": date}) for date in rules.weekly(values["date"], weeks)]
     if errors:

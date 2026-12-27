@@ -194,9 +194,9 @@ class Keep(unittest.TestCase):
         for _ in range(3):
             self.create()
         self.assertEqual(len(self.objects()), 2)
-        before = {p: p.stat().st_mtime_ns for p in self.objects()}
+        before = sorted(self.objects())
         self.create()
-        self.assertEqual({p: p.stat().st_mtime_ns for p in self.objects()}, before)
+        self.assertEqual(sorted(self.objects()), before)
 
     def test_prune_keeps_pinned_and_shared_content(self):
         first = self.create()

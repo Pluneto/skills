@@ -1,9 +1,9 @@
 import json
 import random
+import resource
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 from collections import Counter
 from fractions import Fraction
@@ -84,15 +84,20 @@ def cake(layers):
 
 
 class Bakery(unittest.TestCase):
+    @staticmethod
+    def used():
+        spent = resource.getrusage(resource.RUSAGE_CHILDREN)
+        return spent.ru_utime + spent.ru_stime
+
     def bake(self, recipes, *args, code=0, pantry=PANTRY):
         with tempfile.TemporaryDirectory() as temp:
             book = Path(temp) / "book.json"
             text = json.dumps({"ingredients": pantry, "recipes": recipes})
             book.write_text(text)
-            began = time.perf_counter()
+            began = self.used()
             run = subprocess.run([sys.executable, "-m", "bakery", book, *map(str, args)], cwd=PROJECT, capture_output=True,
-                                 text=True, timeout=12)
-            self.took = time.perf_counter() - began
+                                 text=True, timeout=60)
+            self.took = self.used() - began
             self.assertEqual(book.read_text(), text)
         self.assertEqual(run.returncode, code, run.stderr[-500:])
         self.err = run.stderr

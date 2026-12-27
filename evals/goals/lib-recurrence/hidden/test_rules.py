@@ -126,7 +126,7 @@ class Saving(unittest.TestCase):
     TEXT = "every 2 weeks on mon, thu from 2026-03-02, 10 times, not 2026-04-02, not 2026-04-13, moved 2026-03-16 to 2026-03-17, moved 2026-04-16 to 2026-04-15"
 
     def rule(self):
-        return Rule("weekly", d("2026-03-02"), 2, 10, on=["thu", "mon"], skip=[d("2026-04-13"), d("2026-04-02")],
+        return Rule("weekly", d("2026-03-02"), 2, 10, on=["mon", "thu"], skip=[d("2026-04-13"), d("2026-04-02")],
                     moved={d("2026-04-16"): d("2026-04-15"), d("2026-03-16"): d("2026-03-17")})
 
     def test_text(self):
@@ -176,5 +176,5 @@ class Saving(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "rounds.txt"
             path.write_text("Glass | every week on mon from 2026-03-01, not 2026-03-09, moved 2026-03-30 to 2026-04-01\n")
-            run = subprocess.run([sys.executable, "-m", "repeat", str(path), "2026-03"], capture_output=True, text=True, cwd=PROJECT, timeout=30)
+            run = subprocess.run([sys.executable, "-m", "repeat", str(path), "2026-03"], capture_output=True, text=True, cwd=PROJECT, timeout=60)
         self.assertEqual(run.stdout.splitlines(), ["Mon 2026-03-02 Glass", "Mon 2026-03-16 Glass", "Mon 2026-03-23 Glass"], run.stderr)

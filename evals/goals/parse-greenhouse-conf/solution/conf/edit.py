@@ -77,14 +77,20 @@ class File:
             body = lines[first - 1].rstrip("\r")
             lines[first - 1] = with_value(body, value) + lines[first - 1][len(body):]
             for number in reversed(more):
-                del lines[number - 1]
+                line = lines[number - 1]
+                comment = COMMENT.search(line)
+                if comment:
+                    space = line[:len(line) - len(line.lstrip())]
+                    lines[number - 1] = space + line[comment.start():].lstrip()
+                else:
+                    del lines[number - 1]
             return "\n".join(lines)
         return self.added(key, value, blocked)
 
     def added(self, key, value, blocked):
         section, _, name = key.rpartition(".")
         new = f"{name} = {written(value)}{self.end}"
-        places = [n for n, item in enumerate(self.items) if item.section == section and n > blocked]
+        places = [n for n, item in enumerate(self.items) if item.section == section and n >= max(blocked, 0)]
         lines = list(self.lines)
         if places:
             lines.insert(self.items[places[-1]].lines[-1], new)

@@ -1,5 +1,6 @@
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -23,11 +24,20 @@ def parse(name, text):
         return int(text)
     if isinstance(default, list):
         return [part.strip() for part in text.removeprefix("+").split(",") if part.strip()]
+    if name == "viewer":
+        command(text)
     return text
 
 
 def without_comment(line):
     return re.split(r"(?:^|\s)#", line, maxsplit=1)[0].strip()
+
+
+def command(text):
+    try:
+        return shlex.split(text)
+    except ValueError as error:
+        raise ProseError(f"viewer is not a command: {error}")
 
 
 def show(value):
@@ -146,12 +156,15 @@ def change(name, text, mine):
     if name not in DEFAULTS:
         raise ProseError(f"unknown setting {name}")
     path = my_file() if mine else project_file()
-    if name == "viewer" and not mine:
+    if name == "viewer" and not mine and text is not None:
         raise ProseError("viewer can't be set in a project, use --mine")
     lines = lines_of(path)
     places = [number for number, line in enumerate(lines) if names_setting(line, name)]
     if text is None:
-        files.replace(path, "".join(line for number, line in enumerate(lines) if number not in places))
+        for number in places:
+            comment = re.search(r"\s#.*", lines[number], re.S)
+            lines[number] = comment.group().lstrip() if comment else ""
+        files.replace(path, "".join(lines))
         return
     text = text.strip()
     parse(name, text)

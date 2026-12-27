@@ -174,10 +174,10 @@ class Rule:
             if following >= day:
                 break
             before, following = before + 1, None
+        if following is None:
+            return (self if before else None), None
         if not before:
             return None, self
-        if following is None:
-            return self, None
         early = {"skip": tuple(d for d in self.skip if d < day), "moved": tuple(m for m in self.moved if m[0] < day)}
         late = {"skip": tuple(d for d in self.skip if d >= day), "moved": tuple(m for m in self.moved if m[0] >= day)}
         if self.count:

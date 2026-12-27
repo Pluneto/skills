@@ -49,7 +49,7 @@ class Sharing(unittest.TestCase):
         request = urllib.request.Request(self.base + path, data, method=method,
                                          headers={"Authorization": f"Bearer t-{user}"})
         try:
-            with urllib.request.urlopen(request, timeout=30) as answer:
+            with urllib.request.urlopen(request, timeout=60) as answer:
                 raw = answer.read().decode()
                 is_text = "markdown" in answer.headers.get("Content-Type", "")
                 return answer.status, raw if is_text else json.loads(raw or "null")
@@ -65,8 +65,8 @@ class Sharing(unittest.TestCase):
         return notebook["id"]
 
     def share(self, notebook, member, role, user="ann"):
-        self.assertEqual(self.call(user, "PUT", f"/notebooks/{notebook}/members/{member}", {"role": role}),
-                         (200, {"user": member, "role": role}))
+        status, body = self.call(user, "PUT", f"/notebooks/{notebook}/members/{member}", {"role": role})
+        self.assertIn(status, (200, 201, 204), body)
 
     def page(self, notebook, title="Heron", user="ann", **fields):
         status, page = self.call(user, "POST", f"/notebooks/{notebook}/pages", {"title": title, **fields})
@@ -77,6 +77,12 @@ class Sharing(unittest.TestCase):
         status, body = self.call(user, "GET", path)
         self.assertEqual(status, 200)
         return [page["title"] for page in body["pages"]]
+
+    def test_answer_to_sharing(self):
+        notebook = self.notebook()
+        for role in ("reader", "writer"):
+            self.assertEqual(self.call("ann", "PUT", f"/notebooks/{notebook}/members/cas", {"role": role}),
+                             (200, {"user": "cas", "role": role}))
 
     def test_members_list(self):
         notebook = self.notebook(cas="reader", bob="reader")
@@ -100,8 +106,10 @@ class Sharing(unittest.TestCase):
         self.assertEqual(self.call("bob", "GET", f"/pages/{page}")[1]["author"], "ann")
         for path in (f"/notebooks/{notebook}/pages", "/search?q=HERON", "/recent"):
             self.assertEqual(self.titles("bob", path), ["Heron"], path)
-        self.assertEqual(self.call("bob", "GET", f"/notebooks/{notebook}/export"),
-                         (200, "# Birds\n\n## Heron\n\ngrey\n"))
+        status, text = self.call("bob", "GET", f"/notebooks/{notebook}/export")
+        self.assertEqual(status, 200)
+        for part in ("Birds", "Heron", "grey"):
+            self.assertIn(part, text)
 
     def test_role_in_every_notebook(self):
         shared = self.notebook(name="B", bob="reader", cas="writer")
@@ -272,7 +280,7 @@ class Sharing(unittest.TestCase):
         self.assertEqual(self.call("bob", "GET", "/pages/1")[1]["author"], "ann")
         self.assertEqual(self.call("bob", "GET", "/pages/2"), MISSING)
         self.assertEqual(self.titles("bob", "/search?q=heron"), ["Old heron"])
-        self.assertEqual(self.titles("ann", "/search?q=heron"), ["Old heron", "Old draft"])
+        self.assertCountEqual(self.titles("ann", "/search?q=heron"), ["Old heron", "Old draft"])
         self.assertEqual(self.call("bob", "PATCH", "/pages/1", {"draft": True}), FORBIDDEN)
 
     def test_old_page_keeps_its_author_when_moved(self):

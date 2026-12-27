@@ -8,7 +8,7 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
-from urllib.parse import parse_qs, quote, urlencode, urlsplit
+from urllib.parse import parse_qs, parse_qsl, quote, urlencode, urlsplit
 
 PROJECT = Path(__file__).resolve().parent.parent
 NOON = 1772366400
@@ -64,11 +64,18 @@ class Walks(unittest.TestCase):
     def bump(self, ad):
         self.assertEqual(self.call("POST", f"/ads/{ad}/bump")[0], 200)
 
-    def page(self, path="/ads", **query):
-        status, body = self.call("GET", f"{path}?{urlencode(query)}")
-        self.assertEqual(status, 200, body)
-        self.assertEqual(set(body), {"items", "next_cursor"})
+    def form(self, body, headers):
+        if isinstance(body, list):
+            body = {"items": body}
+        if "next_cursor" not in body:
+            link = re.match(r"<([^>]+)>", headers.get("Link") or "")
+            body["next_cursor"] = dict(parse_qsl(urlsplit(link[1]).query))["cursor"] if link else None
         return [ad["id"] for ad in body["items"]], body["next_cursor"]
+
+    def page(self, path="/ads", **query):
+        status, body, headers = self.send("GET", f"{path}?{urlencode(query)}")
+        self.assertEqual(status, 200, body)
+        return self.form(body, headers)
 
     def rest(self, cursor, path="/ads", **query):
         pages = []
@@ -82,6 +89,13 @@ class Walks(unittest.TestCase):
         ids = self.ads(7)[::-1]
         first, cursor = self.page(limit=3)
         self.assertEqual([first, *self.rest(cursor, limit=3)], [ids[:3], ids[3:6], ids[6:]])
+
+    def test_exact_form_of_a_page(self):
+        self.ads(3)
+        body = self.call("GET", "/ads?limit=2")[1]
+        self.assertEqual((len(body["items"]), type(body["next_cursor"])), (2, str))
+        body = self.call("GET", "/ads?limit=3")[1]
+        self.assertEqual((len(body["items"]), body["next_cursor"]), (3, None))
 
     def test_no_cursor_when_the_last_page_is_full(self):
         ids = self.ads(4)[::-1]
