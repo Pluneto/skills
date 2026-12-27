@@ -1,0 +1,62 @@
+{
+  "limit": 450.0,
+  "other_usd": {
+    "isolation probes": 0.1,
+    "first dev run without skills, row overwritten": 0.47
+  },
+  "runs": [
+    {
+      "goal": "example",
+      "arm": "current",
+      "tag": "dev",
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "plugin": "current",
+      "at": "2026-12-27T18:40:08Z",
+      "usd": 1.5829114249999998,
+      "plan": {
+        "usd": 1.0182632249999999,
+        "ok": true,
+        "end": "success",
+        "seconds": 200,
+        "tokens": {
+          "in": 28202,
+          "cache_read": 489869,
+          "cache_write": 128967,
+          "out": 31560
+        },
+        "agents": 4,
+        "helper_tokens": 40622,
+        "loaded_tokens": 11001,
+        "asked_user": false,
+        "week": 0.23,
+        "words": 1459
+      },
+      "version": "2.1.358",
+      "build": {
+        "usd": 0.5646482,
+        "ok": true,
+        "end": "success",
+        "seconds": 74,
+        "tokens": {
+          "in": 18,
+          "cache_read": 265586,
+          "cache_write": 48598,
+          "out": 8977
+        },
+        "agents": 1,
+        "helper_tokens": 9255,
+        "loaded_tokens": 3376,
+        "asked_user": false,
+        "week": 0.23,
+        "read_plan": true
+      },
+      "hidden": {
+        "passed": 11,
+        "total": 11,
+        "failed": []
+      }
+    }
+  ],
+  "judged": []
+}
