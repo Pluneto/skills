@@ -327,6 +327,8 @@ def command_run(args, book):
     pairs = [(a, g) for g in goals for a in args.arms.split(",")]
     todo = [(a, g) for a, g in pairs if not row_of(book, args.tag, a, g)]
     print(f"{len(todo)} of {len(pairs)} runs to do", flush=True)
+    for arm in {a for a, _ in todo}:
+        frozen_plugin(arm)
     failures = []
 
     def one(pair):
