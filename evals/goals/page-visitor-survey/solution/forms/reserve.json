@@ -1,0 +1,26 @@
+{
+  "title": "Your visit to the reserve",
+  "sections": [
+    {
+      "title": "Getting here",
+      "questions": [
+        {"id": "travel", "text": "How did you travel?", "kind": "one", "options": ["Car", "Bus", "Bike", "On foot"], "required": true},
+        {"id": "people", "text": "How many people came with you?", "kind": "number", "min": 0, "max": 60, "required": true}
+      ]
+    },
+    {
+      "title": "What you did",
+      "questions": [
+        {"id": "parking", "text": "Where did you park?", "kind": "text", "show_if": {"question": "travel", "is": ["Car"]}},
+        {"id": "seen", "text": "What did you see?", "kind": "many", "options": ["Otters", "Herons", "Dragonflies"]},
+        {"id": "best", "text": "What was the best moment?", "kind": "long"}
+      ]
+    },
+    {
+      "title": "About you",
+      "questions": [
+        {"id": "postcode", "text": "First half of your postcode", "kind": "text"}
+      ]
+    }
+  ]
+}

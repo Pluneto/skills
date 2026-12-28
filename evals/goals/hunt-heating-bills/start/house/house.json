@@ -1,0 +1,17 @@
+{
+  "flats": [
+    {"id": "1L", "area": 62.5, "meters": [{"id": "A11"}],
+     "tenancies": [{"name": "Berg", "from": "2019-05-01"}]},
+    {"id": "1R", "area": 48, "meters": [{"id": "A12"}],
+     "tenancies": [{"name": "Moreau", "from": "2022-02-01", "to": "2025-05-31"}, {"name": "Lund", "from": "2025-06-01"}]},
+    {"id": "2L", "area": 62.5, "meters": [{"id": "A21"}, {"id": "N21", "unit": "MWh"}],
+     "tenancies": [{"name": "Okafor", "from": "2020-09-15", "to": "2025-03-31"}, {"name": "Reis", "from": "2025-05-01"}]},
+    {"id": "2R", "area": 48, "meters": [{"id": "A22"}],
+     "tenancies": [{"name": "Holm", "from": "2018-01-01"}]}
+  ],
+  "years": [
+    {"name": "2023", "from": "2023-01-01", "to": "2023-12-31", "costs": {"gas": "4122.60", "service": "290.00"}},
+    {"name": "2024", "from": "2024-01-01", "to": "2024-12-31", "costs": {"gas": "4310.20", "service": "298.00"}},
+    {"name": "2025", "from": "2025-01-01", "to": "2025-12-31", "costs": {"gas": "4688.75", "service": "312.00"}}
+  ]
+}

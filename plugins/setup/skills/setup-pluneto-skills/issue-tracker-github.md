@@ -86,7 +86,7 @@ Read by a parallel-worker skill (dispatch in the `t3code` plugin) and by the wor
 
 - **Max workers**: 5
 - **Land command**: [blank: push the branch, open the PR with `Fixes #<n>`, watch CI, merge per the repo owner's rule]
-- **Land status command**: [blank: `gh pr checks <pr>`, re-run every few minutes until no check is pending; "no checks reported" means the repo has no CI, so treat it as green]
+- **Land status command**: [blank: `gh pr checks <pr>`, re-run every few minutes until no check is pending; "no checks reported" is green only in a repo without CI workflows; otherwise the checks have not started yet]
 - **Areas map**: `docs/agents/areas.md` [missing: dispatch infers areas from the issues and `git log --name-only`]
 - **Verify command**: [blank: the check commands are the verification]. What a worker runs before opening its PR to prove the change, and the command that reports its result, for example a land script's dry run and its status command.
 - **Review command, Codex reviewer** (optional helper): [blank: the worker gets its review from a different model another way, such as a sub-agent or a child agent on another model; every dispatched PR needs a passing review before it merges]. `<dir>` holds `input.md` (instructions, issue, diff) and gets `review.md`; the worker fills `<dir>`, `<model>` and `<effort>`. For example: `codex exec --ephemeral --skip-git-repo-check -s read-only -C <dir> -m <model> -c 'model_reasoning_effort="<effort>"' -o <dir>/review.md - < <dir>/input.md`

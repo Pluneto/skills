@@ -1,0 +1,33 @@
+{
+ "year": "2024",
+ "bills": [
+  {
+   "flat": "1L",
+   "name": "Berg",
+   "days": 365,
+   "kwh": 8896,
+   "total": "1348.42"
+  },
+  {
+   "flat": "1R",
+   "name": "Moreau",
+   "days": 365,
+   "kwh": 6243,
+   "total": "972.22"
+  },
+  {
+   "flat": "2L",
+   "name": "Okafor",
+   "days": 365,
+   "kwh": 8435,
+   "total": "1298.91"
+  },
+  {
+   "flat": "2R",
+   "name": "Holm",
+   "days": 365,
+   "kwh": 6412,
+   "total": "990.46"
+  }
+ ]
+}

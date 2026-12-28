@@ -1,0 +1,2 @@
+class ProseError(Exception):
+    pass

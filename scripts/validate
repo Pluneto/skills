@@ -7,14 +7,11 @@ then the repo's own checks:
 - every skill has agents/openai.yaml, with allow_implicit_invocation: false
   exactly when SKILL.md has disable-model-invocation: true
 - every skill copied from mattpocock/skills keeps its LICENSE
-- every skill is named in the which-skill router (as a whole word), except
-  those of host and staging plugins (UNROUTED), which the router must not name
 - a plugin with neither skills nor hooks/hooks.json (plugins/experimental between tests) is skipped
 - the generated marketplace files are current (scripts/build-marketplace --check)
 - t3code dispatch's Main health command passes its fixtures (scripts/test-main-health)
 - the compaction hooks and the replay script pass their unit tests (plugins/t3code/hooks, plugins/t3code/evals)
 - the benchmark runner passes its unit tests against a stand-in claude (plugins/benchmark/tests), one process per test class
-- files kept as identical copies in several skills (PAIRED) still match
 - no design skill tells the agent to question the user itself (NO_ASKING)
 - the workflow plugin names no host (HOST_TERMS): host rules live in a host plugin
 """
@@ -30,22 +27,12 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 # Skills copied from mattpocock/skills (MIT): each folder must keep his LICENSE.
-VENDORED = {"tdd", "diagnosing-bugs", "review-changes", "pr", "prototype", "codebase-design",
-            "improve-codebase-architecture", "domain-modeling", "wizard", "writing-for-agents", "which-skill",
-            "setup-pluneto-skills"}
+VENDORED = {"pr", "codebase-design", "review-this", "skill-updater", "wizard", "setup-pluneto-skills"}
 BENCH_TESTS = ROOT / "plugins" / "benchmark" / "tests" / "test_bench.py"
 UNIT_TESTS = {f"{plugin} {folder}": ["-m", "unittest", "discover", "-s", str(ROOT / "plugins" / plugin / folder)]
               for plugin, folder in (("t3code", "hooks"), ("t3code", "evals"))}
 UNIT_TESTS |= {f"benchmark {name}": [str(BENCH_TESTS), name]
                for name in re.findall(r"^class (\w+Tests)\(", BENCH_TESTS.read_text(encoding="utf-8"), re.M)}
-# Plugins whose skills the host-neutral router leaves out.
-UNROUTED = {"t3code", "experimental"}
-ROUTER = ROOT / "plugins" / "workflow" / "skills" / "which-skill" / "SKILL.md"
-# Files copied into several skills (no symlinks allowed): each group must stay identical.
-PAIRED = [
-    ["plugins/design/skills/product-context/contract.md", "plugins/design/skills/design-review/contract.md",
-     "plugins/design/skills/ui-craft/contract.md"],
-]
 # Design skills return Open questions instead of asking (docs/design-contract.md).
 NO_ASKING = re.compile(r"AskUserQuestion|question tool|ask the user|ask which|ask only", re.I)
 
@@ -103,10 +90,6 @@ def skill_problems(skill):
                          f"(disable-model-invocation is {user_only})")
     if skill.name in VENDORED and not (skill / "LICENSE").is_file():
         found.append(f"{rel}: copied from mattpocock/skills, keep its LICENSE")
-    named = re.compile(rf"(?<![\w-]){re.escape(skill.name)}(?![\w-])")
-    if (ROUTER.is_file() and skill.name != "which-skill" and skill.parent.parent.name not in UNROUTED
-            and not named.search(ROUTER.read_text(encoding="utf-8"))):
-        found.append(f"{rel}: not named in which-skill")
     return found
 
 
@@ -145,10 +128,6 @@ def repo_problems():
         for name, tests in zip(UNIT_TESTS, pool.map(run_tests, UNIT_TESTS.values())):
             if tests.returncode != 0:
                 found.append(f"{name} tests failed:\n" + tests.stderr.strip())
-    for group in PAIRED:
-        texts = {rel: (ROOT / rel).read_bytes() if (ROOT / rel).is_file() else None for rel in group}
-        if None in texts.values() or len(set(texts.values())) > 1:
-            found.append("these copies must be identical (edit all of them): " + ", ".join(group))
     for path in sorted((ROOT / "plugins" / "design").rglob("*")):
         if not path.is_file():
             continue
@@ -182,8 +161,6 @@ def main():
         if found:
             failed = True
             print(f"{target.relative_to(ROOT) or '.'}:\n  " + "\n  ".join(found), file=sys.stderr)
-    if not ROUTER.is_file():
-        print("validate: note: which-skill doesn't exist yet, router check skipped", file=sys.stderr)
     print("validate: " + ("FAILED" if failed else f"ok ({len(plugins) + 1} targets)"))
     return 1 if failed else 0
 

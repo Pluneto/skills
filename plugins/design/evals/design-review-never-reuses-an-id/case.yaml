@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: design-review-never-reuses-an-id
+context:
+  scaffold_script: fixture.sh

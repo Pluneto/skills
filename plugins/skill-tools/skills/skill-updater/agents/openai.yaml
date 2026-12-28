@@ -1,3 +1,3 @@
 interface:
   display_name: "Skill Updater"
-  short_description: "Update or fix an existing skill"
+  short_description: "Edit, fix or slim down a skill or agent notes"

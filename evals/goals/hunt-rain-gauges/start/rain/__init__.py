@@ -1,0 +1,2 @@
+class RainError(Exception):
+    pass

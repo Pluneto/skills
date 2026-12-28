@@ -1,6 +1,6 @@
 ---
 name: t3-orchestration
-description: T3 Code orchestration rules for starting, waiting on and cancelling child agents and threads. Load before delegating to child agents, sub-agents or threads on T3 Code (delegate_task, t3_thread_launch), including when build-this, research-this or review-this is about to start one.
+description: T3 Code orchestration rules for starting, waiting on and cancelling child agents and threads. Load before delegating to child agents, sub-agents or threads on T3 Code (delegate_task, t3_thread_launch), including when build-this or review-this is about to start one.
 ---
 
 # T3 orchestration
@@ -52,7 +52,7 @@ Holds: <phone queue or device session, until when>; or none
 
 When build-this delegates milestones here:
 
-- Children run **one after another** in the shared checkout (`isolation: shared`, role implementation), on your provider unless the user named another, each committing to the current branch and never pushing.
+- Children run **one after another** in the shared checkout (`isolation: shared`, role implementation), on your provider unless the user named another, each committing to the current branch (never the default branch without the user's go-ahead) and never pushing.
 - A T3 child can load skills: name them in its brief. It runs **review-this** on its own milestone diff (base: the HEAD you noted before it started, intent: the milestone) and commits only on approval.
 - No approval (stalemate, budget end, blocked): nothing is committed, the milestone is **held**, its unfinished paths go in the Build log, and no further child starts in that checkout until the user resolves it.
 - Research sub-agents that should run cheap: `delegate_task` with model `claude-haiku-5-5` and option `effort: high`.

@@ -14,12 +14,12 @@
     {
       "name": "design",
       "source": "./plugins/design",
-      "description": "Design skills that fit the workflow plugin: product-context (who it is for), design-review (shape and critique) and ui-craft (build the UI)."
+      "description": "Design skills that fit the workflow plugin: design-review (challenge the approach, and who it is for) and ui-craft (build the UI)."
     },
     {
       "name": "engineering",
       "source": "./plugins/engineering",
-      "description": "Engineering practice: tdd, diagnosing-bugs, review-changes, pr, prototype, and codebase design and domain modelling (codebase-design, improve-codebase-architecture, domain-modeling). Adapted from mattpocock/skills (MIT)."
+      "description": "Engineering practice: pr and codebase-design (deep modules, refactoring surveys, glossary and ADRs). Adapted from mattpocock/skills (MIT)."
     },
     {
       "name": "setup",
@@ -29,7 +29,7 @@
     {
       "name": "skill-tools",
       "source": "./plugins/skill-tools",
-      "description": "Write and maintain skills: writing-for-agents, skill-updater, skill-ozempic and the end-of-session reflect retro."
+      "description": "Maintain skills: skill-updater and the end-of-session reflect retro."
     },
     {
       "name": "t3code",
@@ -39,7 +39,7 @@
     {
       "name": "workflow",
       "source": "./plugins/workflow",
-      "description": "Plan, build and research goals end to end, in any repo or harness: plan-this, interview, option-debate, build-this, research-this, review-this, use-available-skills, plus wizard and the which-skill router."
+      "description": "Plan, build and review goals end to end, in any repo or harness: plan-this, interview, option-debate, build-this, review-this and wizard."
     }
   ]
 }

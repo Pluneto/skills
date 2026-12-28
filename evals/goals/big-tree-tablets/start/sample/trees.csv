@@ -1,0 +1,81 @@
+number;species;street;height;girth;checked;sponsor;note
+1;oak;High Street;22.7;53;27.08.2020;School;
+2;oak;Church Yard;20.7;97;05.09.2021;;roots lift the pavement
+3;birch;Mill Lane;21.0;35;;;near the bridge
+4;field maple;Church Yard;16.6;315;05.06.2018;;
+5;norway maple;High Street;24.6;174;27.07.2022;;dead branches
+6;field maple;Church Yard;13.0;103;11.09.2022;School;
+7;horse chestnut;High Street;21.4;52;21.08.2018;;
+8;norway maple;High Street;16.6;42;25.01.2021;School;leans
+9;field maple;Station Road;4.4;75;02.04.2021;;dead branches
+10;plane;High Street;13.5;90;;Bakery Bloom;near the bridge
+11;norway maple;Church Yard;22.8;279;21.12.2023;;leans
+12;norway maple;Station Road;20.5;232;;;
+13;norway maple;High Street;23.5;200;09.12.2021;;dead branches
+14;lime;Mill Lane;;253;20.06.2019;;
+15;plane;Station Road;11.4;73;01.10.2023;;leans
+16;field maple;High Street;11.3;242;04.02.2022;;leans
+17;horse chestnut;High Street;8.1;131;;Bakery Bloom;leans
+18;oak;Mill Lane;9.5;314;09.06.2023;;dead branches
+19;plane;High Street;19.4;233;19.07.2018;Bakery Bloom;
+20;oak;Mill Lane;22.8;133;15.11.2023;School;leans
+21;field maple;Station Road;5.9;;08.01.2018;School;
+22;norway maple;Mill Lane;6.2;142;17.09.2021;;dead branches
+23;lime;Station Road;20.7;51;07.02.2022;;
+24;oak;Station Road;;23;19.07.2018;;
+25;plane;Church Yard;13.0;84;02.02.2021;;roots lift the pavement
+26;lime;Church Yard;13.1;219;12.05.2019;;near the bridge
+27;lime;High Street;15.1;41;20.11.2022;Bakery Bloom;roots lift the pavement
+28;birch;Mill Lane;16.0;274;11.07.2023;Bakery Bloom;near the bridge
+29;lime;High Street;11.9;237;05.01.2020;;dead branches
+30;birch;Station Road;6.8;75;19.09.2018;School;roots lift the pavement
+31;lime;Church Yard;15.0;308;13.03.2018;;
+32;lime;Mill Lane;12.9;65;25.10.2022;School;roots lift the pavement
+33;oak;Mill Lane;6.8;186;;;
+34;oak;High Street;17.9;221;20.07.2020;School;near the bridge
+35;lime;Church Yard;16.2;311;22.09.2023;Bakery Bloom;
+36;horse chestnut;Church Yard;7.2;267;;School;near the bridge
+37;field maple;High Street;9.2;181;;School;leans
+38;horse chestnut;Church Yard;21.9;;;;
+39;plane;Church Yard;9.2;142;25.03.2021;Bakery Bloom;roots lift the pavement
+40;field maple;High Street;23.8;57;;Bakery Bloom;roots lift the pavement
+41;oak;Station Road;15.2;118;23.01.2018;;
+42;birch;High Street;15.0;255;16.08.2021;;
+43;field maple;Mill Lane;18.3;30;23.05.2022;;ivy
+44;field maple;Mill Lane;24.4;69;27.02.2021;School;ivy
+45;lime;Mill Lane;13.3;64;16.11.2022;;
+46;birch;Mill Lane;20.0;270;23.04.2019;School;ivy
+47;robinia;Canal Path;17.4;305;12.07.2019;;
+48;birch;Station Road;14.7;277;20.04.2020;;leans
+49;birch;Station Road;19.1;279;23.09.2019;;
+50;lime;Station Road;13.3;156;02.07.2020;;leans
+51;robinia;Church Yard;8.6;79;06.11.2018;;
+52;plane;Mill Lane;3.6;195;27.03.2022;;
+53;oak;Church Yard;21.7;228;14.02.2022;;leans
+54;robinia;Mill Lane;4.1;74;25.09.2022;;
+55;birch;Church Yard;7.9;52;07.01.2019;;ivy
+56;robinia;Canal Path;6.4;199;11.06.2018;School;ivy
+57;oak;Mill Lane;22.0;316;06.03.2020;;ivy
+58;lime;Mill Lane;9.9;134;16.08.2019;;
+59;lime;Canal Path;17.2;245;17.12.2018;School;ivy
+60;birch;Church Yard;14.7;135;02.04.2018;;
+61;lime;High Street;3.9;31;21.06.2021;School;
+62;robinia;Canal Path;19.9;122;17.04.2020;School;ivy
+63;robinia;Canal Path;23.3;23;10.10.2020;;leans
+64;field maple;High Street;23.4;60;18.07.2023;;leans
+65;birch;Station Road;23.5;171;21.02.2019;;leans
+66;field maple;Canal Path;12.3;168;13.10.2021;School;leans
+67;robinia;Canal Path;21.5;238;07.08.2022;School;
+68;plane;High Street;5.7;158;14.02.2022;;leans
+69;plane;Canal Path;11.4;230;08.06.2019;;ivy
+70;oak;High Street;22.8;120;12.08.2018;;ivy
+71;lime;High Street;21.6;43;26.03.2018;School;
+72;robinia;Station Road;5.1;256;15.11.2020;School;
+73;oak;Canal Path;14.1;183;26.01.2018;;leans
+74;lime;High Street;4.9;183;08.05.2023;;leans
+75;lime;Canal Path;6.9;198;14.03.2019;;ivy
+76;oak;Church Yard;5.1;293;08.02.2020;;leans
+77;robinia;High Street;6.0;49;18.12.2019;;leans
+78;plane;High Street;19.7;76;19.12.2018;;
+79;oak;Station Road;9.6;109;06.03.2021;;ivy
+80;birch;Canal Path;12.6;243;19.11.2023;;ivy

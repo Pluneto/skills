@@ -1,0 +1,8 @@
+{
+  "crew": {"Ada": "wood, paint", "Ben": "engine"},
+  "jobs": [
+    {"id": "a1", "boat": "Merle", "title": "Plane the door", "skill": "wood", "hours": "4h"},
+    {"id": "a2", "boat": "Merle", "title": "Paint the door", "skill": "paint", "hours": "2h", "needs": ["a1"]},
+    {"id": "b1", "boat": "Tern", "title": "Fit the pump", "skill": "engine", "hours": "9h", "due": "2024-04-02"}
+  ]
+}

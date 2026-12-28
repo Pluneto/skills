@@ -1,0 +1,61 @@
+{
+  "proof": [
+    "cli-prose-config",
+    "data-greenhouse-archive",
+    "data-library-authors",
+    "data-members-csv",
+    "fix-donation-letters",
+    "fix-shop-prices",
+    "fix-snapshot-restore",
+    "http-bike-counters",
+    "http-notebook-sharing",
+    "jobs-dose-reminders",
+    "jobs-form-webhooks",
+    "lib-recurrence",
+    "lib-resolver",
+    "page-visitor-survey",
+    "parse-subtitles",
+    "refactor-access-report",
+    "big-lost-property",
+    "big-parcel-lockers",
+    "big-workshop-hours",
+    "big-purchase-approvals",
+    "big-tree-tablets",
+    "hunt-dart-league",
+    "hunt-rain-gauges",
+    "big-handbook-markup"
+  ],
+  "spare": [
+    "hunt-heating-bills",
+    "hunt-newsletter-queue",
+    "hunt-fabric-shop",
+    "hunt-shelter-years"
+  ],
+  "dev": [
+    "example",
+    "cli-notes-move",
+    "fix-class-timetable",
+    "http-postcode-limits",
+    "page-seed-library",
+    "big-dev-swim-school"
+  ],
+  "easy": [
+    "big-boatyard-plan",
+    "big-cue-sheets",
+    "big-museum-places",
+    "cli-ledger-undo",
+    "cli-photo-rename",
+    "data-pantry-merge",
+    "data-recipes-ingredients",
+    "http-ad-listing-pages",
+    "http-gift-card-retries",
+    "http-theatre-holds",
+    "jobs-batch-runner",
+    "page-hall-booking",
+    "parse-greenhouse-conf",
+    "parse-recipes",
+    "refactor-notice-templates",
+    "refactor-recipe-costs",
+    "refactor-stop-finder"
+  ]
+}

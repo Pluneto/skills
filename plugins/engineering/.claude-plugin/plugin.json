@@ -1,7 +1,7 @@
 {
   "name": "engineering",
-  "version": "1.1.2",
-  "description": "Engineering practice: tdd, diagnosing-bugs, review-changes, pr, prototype, and codebase design and domain modelling (codebase-design, improve-codebase-architecture, domain-modeling). Adapted from mattpocock/skills (MIT).",
+  "version": "2.0.0",
+  "description": "Engineering practice: pr and codebase-design (deep modules, refactoring surveys, glossary and ADRs). Adapted from mattpocock/skills (MIT).",
   "author": {
     "name": "Pluneto"
   },
@@ -10,12 +10,6 @@
   "repository": "https://github.com/Pluneto/skills",
   "skills": [
     "./skills/codebase-design",
-    "./skills/diagnosing-bugs",
-    "./skills/domain-modeling",
-    "./skills/improve-codebase-architecture",
-    "./skills/pr",
-    "./skills/prototype",
-    "./skills/review-changes",
-    "./skills/tdd"
+    "./skills/pr"
   ]
 }
