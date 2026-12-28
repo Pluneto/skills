@@ -267,12 +267,12 @@ def stage(args, arm, plugin, work, name, prompt):
             "seconds": round(reply.seconds), "tokens": reply.tokens, "agents": agents, "helper_tokens": helper,
             "loaded_tokens": loaded_tokens(reply.events, plugin, first) if plugin else 0,
             "cut_off": cut_off(work / f"{name}.jsonl"),
+            "other_skills": sorted({s for s in reply.start.get("skills", []) if ":" not in s}),
             "asked_user": any(c.startswith("AskUserQuestion") for c, _, _ in reply.tool_results()),
             "week": (reply.week or {}).get("share")}, reply
 
 
-def run_goal(args, book, arm, goal):
-    plugin = frozen_plugin(arm)
+def run_goal(args, book, plugin, arm, goal):
     reserve = 2 * STAGE_CAP
     book.reserve(reserve)
     work = CACHE / "runs" / book_name(args.out) / args.tag / f"{arm}-{goal}"
@@ -341,7 +341,8 @@ def command_run(args, book):
     pairs = [(a, g) for g in goals for a in args.arms.split(",")]
     todo = [(a, g) for a, g in pairs if not row_of(book, args.tag, a, g)]
     print(f"{len(todo)} of {len(pairs)} runs to do", flush=True)
-    plugins = {arm: plugin.parent.name if (plugin := frozen_plugin(arm)) else None for arm in args.arms.split(",")}
+    copies = {arm: frozen_plugin(arm) for arm in args.arms.split(",")}
+    plugins = {arm: copy.parent.name if copy else None for arm, copy in copies.items()}
     for row in book.find(tag=args.tag):
         setup = (args.model, args.effort, plugins.get(row["arm"], row["plugin"]))
         if not row.get("void") and (row["model"], row["effort"], row["plugin"]) != setup:
@@ -353,7 +354,7 @@ def command_run(args, book):
         if failures:
             return
         try:
-            run_goal(args, book, *pair)
+            run_goal(args, book, copies[pair[0]], *pair)
         except (bench.Paused, bench.Stopped, bench.Problem) as stop:
             failures.append(f"{' '.join(pair)}: {stop}")
     with ThreadPoolExecutor(args.jobs) as pool:
@@ -494,6 +495,12 @@ def command_report(args, book):
     blind = [f"{a} {g}" for a in arms for g in goals if not rows[a][g].get("build", {}).get("read_plan")]
     gaps_in = ([f"{len(judged)} of {len(wanted)} goals run and judged for every version"] if len(judged) < len(wanted) else [])
     gaps_in += [f"runs with different setups: {sorted(setups)}"] if len(setups) > 1 else []
+    others = {tuple(rows[a][g][s]["other_skills"]) for a in arms for g in goals for s in ("plan", "build") if s in rows[a][g]}
+    gaps_in += [f"runs saw different skills outside the plugin: {sorted(set.union(*map(set, others)) - set.intersection(*map(set, others)))}"] if len(others) > 1 else []
+    mixed = [a for a in arms if len({rows[a][g]["plugin"] for g in goals}) > 1]
+    gaps_in += [f"several plugin copies in {', '.join(mixed)}"] if mixed else []
+    unscored = [f"{a} {g}" for a in arms for g in goals if rows[a][g]["hidden"].get("error") not in (None, "timeout")]
+    gaps_in += [f"hidden tests never ran: {', '.join(unscored)}"] if unscored else []
     gaps_in += ["--goal picks goals by hand"] if args.goal else []
     gaps_in += [f"builds that never read their plan: {', '.join(blind)}"] if blind else []
     pairs = [(a, "none") for a in arms if a != "none" and "none" in arms]
