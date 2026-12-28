@@ -38,7 +38,7 @@ Run every check and show one table: check, status, fix. After the yes, fix in th
 | 2 | `git -C <installLocation> rev-parse HEAD` equals `git ls-remote https://github.com/Pluneto/skills HEAD` | `claude plugin marketplace update pluneto-skills` |
 | 3 | Every plugin set to `true` in `enabledPlugins` of `.claude/settings.json` and `.claude/settings.local.json`, from any marketplace, has an installed entry that applies here. Claude Code silently loads nothing otherwise | `claude plugin install <id> --scope project` (`local` if it came from `settings.local.json`) |
 | 4 | Each `*@pluneto-skills` entry that applies here has the marketplace's version | `claude plugin update <id>` |
-| 5 | No removed plugin is enabled or installed here or at user scope: `ux` (now `design`), `pin`, `cli-host`, all `@pluneto-skills`, and `mattpocock-skills@*` (its skills ship in these plugins) | `claude plugin uninstall <id> --scope <its scope>`. Enabled but not installed: `claude plugin disable <id> --scope <that file's scope>`, because uninstall fails there. For `ux`, then install `design` at the same scope |
+| 5 | No removed plugin is enabled or installed here or at user scope: `ux@pluneto-skills` (now `design`), `pin@pluneto-skills`, `cli-host@pluneto-skills` and `mattpocock-skills@*` (its skills ship in these plugins) | `claude plugin uninstall <id> --scope <its scope>`. Enabled but not installed: `claude plugin disable <id> --scope <that file's scope>`, because uninstall fails there. For `ux`, then install `design` at the same scope |
 | 6 | No second copy of an enabled or retired skill in `~/.claude/skills/<name>`, `~/.claude/skills/synced/*/<name>` or `.claude/skills/<name>`. Compare descriptions: the same or nearly so is a copy, a different one is an unrelated skill with the same name, reported and left alone | User copy: move it to `~/.claude/skills-backup/<YYYY-MM-DD>/`. `synced` copy: the user deletes it in claude.ai under Customize → Skills. Repo copy: ask, the repo may depend on it |
 | 7 | No instruction file of the repo (CLAUDE.md, AGENTS.md, `docs/agents/`, `CODING_STANDARDS.md`, `.claude/`) names a removed skill outside the block | Use the new home from **Removed skills**. Leave plans and history alone |
 | 8 | The CLAUDE.md block exists once, in the right file, with exactly the plugins that apply here and their skills | Write it there and remove other copies |
@@ -51,7 +51,7 @@ Report as optional, not as a failure, and install or write only what the user pi
 
 | Old name | Now |
 |---|---|
-| review-changes | `workflow:review-this` |
+| review-changes | `workflow:review-this`, asked for one pass (its default edits the code) |
 | improve-codebase-architecture, domain-modeling | `engineering:codebase-design` |
 | product-context | `design:design-review` |
 | skill-ozempic, writing-for-agents | `skill-tools:skill-updater` |

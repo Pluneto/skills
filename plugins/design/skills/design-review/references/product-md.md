@@ -11,7 +11,7 @@ A user-type is a role plus a goal: what someone may do and why they come. Situat
 - Before changing or dropping an ID, search the repo for it and list every hit in Findings.
 - Decisions for the plan gets one row: `Apply PRODUCT.md | <n> types as drafted, ranks per Open question 1 | <why>`.
 
-**Apply** writes the approved draft with the answers folded in, when a caller says so (a milestone such as "Apply PRODUCT.md from Decisions #3") or once the user has answered. Then prove no ID was lost: run this on the old version (`git show HEAD:<path>`) and the new one, and compare. Only drops the user approved may differ.
+**Apply** writes the approved draft with the answers folded in, when a caller says so (a milestone such as "Apply PRODUCT.md from Decisions #3") or once the user has answered. Then prove no ID was lost: run this on the old version (`git show HEAD:<path>`) and the new one, and compare. Only drops the user approved may differ, and no ID may define two entries.
 
 ```bash
 grep -oE '\b(UT-[0-9]+(-[MSCW][0-9]+)?|BL-[MSCW][0-9]+)\b' <file> | sort -u
