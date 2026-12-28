@@ -1,6 +1,6 @@
 ---
 name: t3-orchestration
-description: T3 Code orchestration rules for starting, waiting on and cancelling child agents and threads. Load before delegating to child agents, sub-agents or threads on T3 Code (delegate_task, t3_thread_launch), including when build-this, research-this or review-this is about to start one.
+description: T3 Code orchestration rules for starting, waiting on and cancelling child agents and threads. Load before delegating to child agents, sub-agents or threads on T3 Code (delegate_task, t3_thread_launch), including when build-this or review-this is about to start one.
 ---
 
 # T3 orchestration

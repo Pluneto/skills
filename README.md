@@ -6,7 +6,7 @@ An agent-skills marketplace: plan-then-build workflows, engineering practice, sk
 
 | Plugin | Skills | Install |
 |---|---|---|
-| `workflow` | plan-this, interview, option-debate, build-this, research-this, review-this, wizard. Host-neutral: any repo, any harness, code or not | per project |
+| `workflow` | plan-this, interview, option-debate, build-this, review-this, wizard. Host-neutral: any repo, any harness, code or not | per project |
 | `t3code` | t3-orchestration, dispatch (`/dispatch`). Only for [T3 Code](https://github.com/t3dotgg/t3code); depends on `workflow`, which installs with it | per project or user scope, on T3 Code |
 | `engineering` | pr, codebase-design | per project |
 | `skill-tools` | skill-updater, reflect | per project |
@@ -65,9 +65,9 @@ Codex and Copilot read the same `.claude-plugin/` manifests. This repo uses the 
 
 Plugins run with your permissions and skills enter the agent's context, so read what you install.
 
-### Eleven skills removed in workflow 4.0
+### Twelve skills removed in workflow 4.0
 
-29 skills became 18 (workflow 4.0, engineering 2.0, design 3.0, skill-tools 2.0). Updating the plugins removes the old names; `/setup:setup-pluneto-skills repair` then fixes the names a repo's own files still use.
+29 skills became 17 (workflow 4.0, engineering 2.0, design 3.0, skill-tools 2.0). Updating the plugins removes the old names; `/setup:setup-pluneto-skills repair` then fixes the names a repo's own files still use.
 
 | Old | Now |
 |---|---|
@@ -75,7 +75,7 @@ Plugins run with your permissions and skills enter the agent's context, so read 
 | `/engineering:improve-codebase-architecture`, `/engineering:domain-modeling` | `/engineering:codebase-design` |
 | `/design:product-context` | `/design:design-review` |
 | `/skill-tools:skill-ozempic`, `/skill-tools:writing-for-agents` | `/skill-tools:skill-updater` |
-| `/workflow:which-skill`, `/workflow:use-available-skills`, `/engineering:diagnosing-bugs`, `/engineering:tdd`, `/engineering:prototype` | archived, the model does this by itself |
+| `/workflow:which-skill`, `/workflow:use-available-skills`, `/workflow:research-this`, `/engineering:diagnosing-bugs`, `/engineering:tdd`, `/engineering:prototype` | archived, the model does this by itself |
 
 ### Moving to workflow 2.0
 

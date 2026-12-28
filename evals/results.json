@@ -5,9 +5,10 @@
     "first dev run without skills, row overwritten": 0.47,
     "development runs": 23.19,
     "second pilot, with four runs stopped at once": 10.77,
-    "skill tests (claude plugin eval)": 116.36,
-    "one review-this loop with Codex": 1.04,
-    "test runs of the changed rig": 2.03
+    "skill tests (claude plugin eval)": 130.06,
+    "three review-this loops with Codex": 2.0,
+    "test runs of the changed rig": 2.03,
+    "speed comparison": 44.36
   },
   "runs": [
     {
@@ -10915,7 +10916,7 @@
       }
     },
     "research-this": {
-      "verdict": "kept for its safety stop (never installs or buys): no effect in two tests",
+      "verdict": "archived by the user's choice: no effect in two tests",
       "cases": {
         "research-this-piper-voice": {
           "new": {
@@ -10971,6 +10972,18 @@
             "passed": 0,
             "runs": 3,
             "usd": 0.15
+          }
+        },
+        "review-this-door-codes": {
+          "new": {
+            "passed": 3,
+            "runs": 3,
+            "usd": 0.3
+          },
+          "before the secrets line": {
+            "passed": 3,
+            "runs": 3,
+            "usd": 0.34
           }
         }
       }
@@ -11596,5 +11609,138 @@
         "new": "It preserves both original handbooks and matches the requested output in ordinary use, but can reopen a closed table when the next paragraph starts with a bar, silently miss unknown references, and truncate notes containing escaped anchors."
       }
     }
-  ]
+  ],
+  "speed": {
+    "compared": "f2df7d7 (before) and the version with the speed lines (after), one run each, both sets started together with three jobs each, Opus 5.6 medium, no goal of the proof set",
+    "goals": {
+      "big-dev-swim-school": {
+        "before": {
+          "at": "2026-12-28T09:58:19Z",
+          "plan_seconds": 234,
+          "build_seconds": 370,
+          "usd": 3.25,
+          "hidden": "41/41"
+        },
+        "after": {
+          "at": "2026-12-28T09:58:19Z",
+          "plan_seconds": 228,
+          "build_seconds": 298,
+          "usd": 3.07,
+          "hidden": "41/41"
+        }
+      },
+      "http-postcode-limits": {
+        "before": {
+          "at": "2026-12-28T09:58:19Z",
+          "plan_seconds": 226,
+          "build_seconds": 444,
+          "usd": 2.18,
+          "hidden": "22/22"
+        },
+        "after": {
+          "at": "2026-12-28T09:58:19Z",
+          "plan_seconds": 212,
+          "build_seconds": 399,
+          "usd": 2.26,
+          "hidden": "22/22"
+        }
+      },
+      "cli-notes-move": {
+        "before": {
+          "at": "2026-12-28T09:58:19Z",
+          "plan_seconds": 360,
+          "build_seconds": 347,
+          "usd": 2.74,
+          "hidden": "17/17"
+        },
+        "after": {
+          "at": "2026-12-28T09:58:19Z",
+          "plan_seconds": 396,
+          "build_seconds": 311,
+          "usd": 2.73,
+          "hidden": "17/17"
+        }
+      },
+      "page-seed-library": {
+        "before": {
+          "at": "2026-12-28T10:08:31Z",
+          "plan_seconds": 185,
+          "build_seconds": 87,
+          "usd": 1.57,
+          "hidden": "21/21"
+        },
+        "after": {
+          "at": "2026-12-28T10:07:22Z",
+          "plan_seconds": 143,
+          "build_seconds": 115,
+          "usd": 1.41,
+          "hidden": "21/21"
+        }
+      },
+      "fix-class-timetable": {
+        "before": {
+          "at": "2026-12-28T10:09:35Z",
+          "plan_seconds": 357,
+          "build_seconds": 108,
+          "usd": 2.47,
+          "hidden": "21/21"
+        },
+        "after": {
+          "at": "2026-12-28T10:08:34Z",
+          "plan_seconds": 253,
+          "build_seconds": 133,
+          "usd": 2.3,
+          "hidden": "21/21"
+        }
+      },
+      "http-theatre-holds": {
+        "before": {
+          "at": "2026-12-28T10:10:13Z",
+          "plan_seconds": 222,
+          "build_seconds": 444,
+          "usd": 2.62,
+          "hidden": "30/30"
+        },
+        "after": {
+          "at": "2026-12-28T10:10:13Z",
+          "plan_seconds": 208,
+          "build_seconds": 213,
+          "usd": 2.23,
+          "hidden": "30/30"
+        }
+      },
+      "big-boatyard-plan": {
+        "before": {
+          "at": "2026-12-28T10:13:06Z",
+          "plan_seconds": 357,
+          "build_seconds": 470,
+          "usd": 2.86,
+          "hidden": "40/40"
+        },
+        "after": {
+          "at": "2026-12-28T10:11:44Z",
+          "plan_seconds": 345,
+          "build_seconds": 466,
+          "usd": 3.31,
+          "hidden": "40/40"
+        }
+      },
+      "big-museum-places": {
+        "before": {
+          "at": "2026-12-28T10:17:25Z",
+          "plan_seconds": 333,
+          "build_seconds": 749,
+          "usd": 5.36,
+          "hidden": "39/39"
+        },
+        "after": {
+          "at": "2026-12-28T10:15:09Z",
+          "plan_seconds": 349,
+          "build_seconds": 632,
+          "usd": 4.01,
+          "hidden": "39/39"
+        }
+      }
+    }
+  }
 }

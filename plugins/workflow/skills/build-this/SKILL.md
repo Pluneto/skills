@@ -23,6 +23,7 @@ You own the build. The plan's **goal**, **Decisions**, **Constraints**, **Work p
 
 - Code follows KISS, and SOLID when object-oriented.
 - **Parallel work.** Children build the **subagent** and **agent team** items, started together once their dependencies are done, each changing only files it owns. Depart from that only when no child can start or the files or dependencies differ, and log why. If a skill for starting children is installed, load it first; its rules win.
+- **No idle time.** Run checks that don't need each other at the same time, and long ones in the background while you build the next part.
 - **A child's brief** stands alone: outcome, exact check, plan path, its files, what others are touching, whether to commit. It asks no one, reports user decisions back, stops before hard-to-undo steps, and leaves the plan and live state to you. Paste skill lines it needs: a skill name in a sub-agent's brief can end it early. Its report is only a claim.
 - **Missing input:** ask once, at the start, for what an early milestone needs. The rest gets a `TODO(user)` placeholder.
 - **Secrets** stay out of chat, briefs, logs and commits: name the variable, and show `<REDACTED>`.
@@ -46,7 +47,7 @@ Tick it in the plan and add its line under `## Build log`, blocked ones too (unt
 
 ## Finish
 
-- Where a miss would be costly, a fresh reader compares the diff since the base with the request and the plan (**review-this**, else a read-only sub-agent), looking for promised behaviour that is missing or wrong. Fix what holds up.
-- Re-run the checks under **How we'll know it worked**; untick what no longer passes.
+- Where a miss would be costly, a fresh reader compares the diff since the base with the request and the plan (**review-this**, else a read-only sub-agent), looking for promised behaviour that is missing or wrong. Tell it which checks passed, so it repeats none, and start it in the background while you do the next point. When both are done, fix what holds up.
+- Re-run the checks under **How we'll know it worked**, again after a fix; untick what no longer passes.
 - When every milestone is done, move the plan to `plans/archive/`.
 - Report briefly: what was built, each check's result, choices made for the user, and what is blocked, not run or left to do.

@@ -7,7 +7,7 @@ description: Question the user in rounds until every decision in a plan or idea 
 
 Work through the decisions behind a goal, plan or idea until each is answered or listed as an accepted default, none silently assumed. Never re-ask what a caller passes as settled.
 
-**Look up facts, ask decisions.** What the project holds, a tool supports or something costs is yours to find before you ask, with **research-this** if it takes real digging. Facts only the user knows are asked plainly, with no recommendation.
+**Look up facts, ask decisions.** What the project holds, a tool supports or something costs is yours to find before you ask. Facts only the user knows are asked plainly, with no recommendation.
 
 **Ask in rounds.** One round holds every question that doesn't depend on another open one, through the question tool in as many calls as it takes (without the tool, numbered text). What the answers open goes in the next round.
 

@@ -16,11 +16,13 @@ Called by a skill or unattended, ask nothing and name the choices you made.
 
 The target is a plan, or a diff plus the plan or ticket it carries out. The base is the one given, else a PR's `baseRefName` or the default branch, after a fetch; stop if there is no merge-base. The diff is `git diff $(git merge-base <base> HEAD) -- <paths>`, which includes uncommitted work, plus every untracked file of the change in full. For a branch or PR that isn't checked out it is `git diff <base>...<head>`. Name any changes you leave out.
 
+**Keep secrets from the reviewer,** in either mode and every round. Leave out files made to hold them, such as `.env` or a key file, tracked or not. Write `<REDACTED>` for a secret anywhere else in what you send. It can still open what is in the checkout: tell it to stay out of both, or, when code under review holds a secret, let it work in a redacted copy without Git history. Name in the report what you left out.
+
 Keep working files in a `mktemp -d`, and the user's index, stash, branches and commits as they are.
 
 ## One pass
 
-A fresh read-only sub-agent reads it. Report two lists apart, because a change can pass one and fail the other:
+A fresh read-only sub-agent reads it, told which checks already passed. Report two lists apart, because a change can pass one and fail the other:
 
 - **Standards:** breaches of the repo's written rules (`CODING_STANDARDS.md`, `CONTRIBUTING.md`, the plan's Constraints), rule cited.
 - **Spec:** what the plan or ticket asked for that is missing, wrong or extra, with the line quoted. With no plan or ticket, say so.

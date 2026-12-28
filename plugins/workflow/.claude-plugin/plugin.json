@@ -1,7 +1,7 @@
 {
   "name": "workflow",
   "version": "4.0.0",
-  "description": "Plan, build and research goals end to end, in any repo or harness: plan-this, interview, option-debate, build-this, research-this, review-this and wizard.",
+  "description": "Plan, build and review goals end to end, in any repo or harness: plan-this, interview, option-debate, build-this, review-this and wizard.",
   "author": {
     "name": "Pluneto"
   },
@@ -13,7 +13,6 @@
     "./skills/interview",
     "./skills/option-debate",
     "./skills/plan-this",
-    "./skills/research-this",
     "./skills/review-this",
     "./skills/wizard"
   ]

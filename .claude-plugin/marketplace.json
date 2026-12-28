@@ -39,7 +39,7 @@
     {
       "name": "workflow",
       "source": "./plugins/workflow",
-      "description": "Plan, build and research goals end to end, in any repo or harness: plan-this, interview, option-debate, build-this, research-this, review-this and wizard."
+      "description": "Plan, build and review goals end to end, in any repo or harness: plan-this, interview, option-debate, build-this, review-this and wizard."
     }
   ]
 }

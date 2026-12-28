@@ -55,7 +55,7 @@ Report as optional, not as a failure, and install or write only what the user pi
 | improve-codebase-architecture, domain-modeling | `engineering:codebase-design` |
 | product-context | `design:design-review` |
 | skill-ozempic, writing-for-agents | `skill-tools:skill-updater` |
-| which-skill, use-available-skills, diagnosing-bugs, tdd, prototype | nothing: remove the mention |
+| which-skill, use-available-skills, diagnosing-bugs, tdd, prototype, research-this | nothing: remove the mention |
 | solve-this | `workflow:build-this` |
 | handoff, to-questionnaire, to-tickets, wayfinder | nothing: remove the mention |
 

@@ -1,6 +1,6 @@
 # Reviewer
 
-`$dir` is the run's temp folder, `$repo` the repository's absolute path: write both in, since a new shell loses variables. The commands use the other provider's newest model at effort `medium`; a model or effort the user names replaces them. Report what really ran.
+`$dir` is the run's temp folder, `$repo` the absolute path of the repository, or of the redacted copy when there is one: write both in, since a new shell loses variables. The commands use the other provider's newest model at effort `medium`; a model or effort the user names replaces them. Report what really ran.
 
 A run **failed** when it exits non-zero (124 is the timeout), or its reply is empty or has no `VERDICT:` line. Then use the sub-agent, without retrying a blocked connection.
 

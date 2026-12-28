@@ -1,13 +1,14 @@
 # Briefs
 
-Fill the `<...>` fields and keep the lines for your target.
+Fill the `<...>` fields and keep the lines for your target. Every field, in every round, goes in without secrets.
 
 ## Round 1
 
 ```
-Review only. Read files and run read-only commands. Change nothing in the repo; try things in a scratch copy in a temp folder if you can. Start no sub-agents or other reviewers.
+Review only. Read files and run read-only commands. Change nothing in the repo; try things in a scratch copy in a temp folder if you can. Start no sub-agents or other reviewers. Don't open, search or copy files that hold secrets, such as .env or key files, nor their Git history: <those here, or none>. Keep them out of every diff, and run code with made-up credentials only.
+Read first, then run only what reading leaves in doubt, not the checks below that passed on this version: few commands, each under a minute.
 
-Repo: <absolute path>   Base: <sha>   Paths: <paths>   Plan: <path>
+Repo: <$repo, as in reviewer.md>   Base: <sha>   Paths: <paths>   Plan: <path>
 Intent: <1-2 sentences; for a plan, the user's request word for word>
 Out of scope: <1 sentence>
 Checks run: <each command and result, already-failing ones named>

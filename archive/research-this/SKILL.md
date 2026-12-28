@@ -2,6 +2,8 @@
 name: research-this
 description: Find what already exists for a need and give a sourced adopt-or-build verdict, or check how a specific thing really behaves. Use for "research this", existing tools, alternatives or prior art.
 compatibility: Needs web search and fetch.
+metadata:
+  internal: true
 ---
 
 # Research this
