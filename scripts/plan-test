@@ -495,8 +495,9 @@ def command_report(args, book):
     blind = [f"{a} {g}" for a in arms for g in goals if not rows[a][g].get("build", {}).get("read_plan")]
     gaps_in = ([f"{len(judged)} of {len(wanted)} goals run and judged for every version"] if len(judged) < len(wanted) else [])
     gaps_in += [f"runs with different setups: {sorted(setups)}"] if len(setups) > 1 else []
-    others = {tuple(rows[a][g][s]["other_skills"]) for a in arms for g in goals for s in ("plan", "build") if s in rows[a][g]}
+    others = {tuple(rows[a][g][s].get("other_skills", ["unknown"])) for a in arms for g in goals for s in ("plan", "build") if s in rows[a][g]}
     gaps_in += [f"runs saw different skills outside the plugin: {sorted(set.union(*map(set, others)) - set.intersection(*map(set, others)))}"] if len(others) > 1 else []
+    gaps_in += ["the skills outside the plugin were not recorded"] if others == {("unknown",)} else []
     mixed = [a for a in arms if len({rows[a][g]["plugin"] for g in goals}) > 1]
     gaps_in += [f"several plugin copies in {', '.join(mixed)}"] if mixed else []
     unscored = [f"{a} {g}" for a in arms for g in goals if rows[a][g]["hidden"].get("error") not in (None, "timeout")]
