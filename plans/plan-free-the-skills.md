@@ -120,8 +120,8 @@ Agent teams: no teams.
 
 ### M2: the baseline exists before any skill text changes
 
-- [ ] Pilot each goal once in the `none` arm. A goal whose hidden tests all pass is swapped for a spare. If the spares run out before 24 qualify, write more; if the money for that is missing, ask the user before going on with fewer.
-- [ ] Run `none` and `current` on the 24. Whoever rewrites skills sees none of these goals, outputs or failures until the new text is frozen for M5.
+- [x] Pilot each goal once in the `none` arm. A goal whose hidden tests all pass is swapped for a spare. If the spares run out before 24 qualify, write more; if the money for that is missing, ask the user before going on with fewer.
+- [x] Run `none` and `current` on the 24. Whoever rewrites skills sees none of these goals, outputs or failures until the new text is frozen for M5.
 
 **Done when:** `evals/results.json` holds one scored-by-hidden-tests row per goal for both arms, with model, effort, tokens (main and helpers), cost and duration, and the running total is within the limit.
 
@@ -192,3 +192,4 @@ Agent teams: no teams.
 - Plan change in M4: the user lifted the $450 limit ("I will alow you to exceed the budget, so don't end the tests and refinements early"). The workflow cases run on the old version after all, option-debate gets a cheaper wording and a new test, and the retry version in M5 is run if the proof fails.
 - M4 every skill shows its effect (three sub-agents: cases; lead: runs, verdicts): check pass - 25 cases, 3 runs per arm, per-skill verdicts in `evals/results.json` under `skills`; every case 3 of 3 with the new plugin and never below the old one; effect shown for 10 skills, kept without a measured effect: build-this and research-this (safety stops), no fair comparison: reflect and setup (start only by command), archived: tdd and prototype, not tested: benchmark and t3code; a real review-this loop on a development change ended as a stalemate after 4 rounds with Codex gpt-6.2-sol and fixed two real bugs; deviations: a debate cost $6.70, two sentences in option-debate brought it to $1.58 with 3 of 3 (old version $8.27); one research-this run without the skill was void (memory); owed: the user may drop research-this; skills: none
 - Freeze for M5: the new text is the commit that holds this line; the retry version (this text, the old option-debate in full, plan-this always debating) lies in `~/.cache/pluneto-plan-test/retry/workflow`. Hidden tests are final since b53d728, before the new arm ran on any proof goal.
+- M2 the baseline (four sub-agents: goals and tests; lead: runs): check pass - 24 goals with one valid row each for none and current, Opus medium, Claude Code 2.1.358, all in `evals/results.json`; mean hidden score 94.2 (none, $1.70 a goal) and 97.7 (current, $5.65); deviations: easy goals were replaced by harder ones after pilots, some hidden tests were loosened or made harder after the first baseline runs and before the new arm, then all rows were rescored; one current run was void because the rig cut off a helper agent, and was repeated; owed: none; skills: none
