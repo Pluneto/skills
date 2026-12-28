@@ -5,7 +5,7 @@
     "first dev run without skills, row overwritten": 0.47,
     "development runs": 23.19,
     "second pilot, with four runs stopped at once": 10.77,
-    "skill tests (claude plugin eval)": 109.73,
+    "skill tests (claude plugin eval)": 113.38,
     "one review-this loop with Codex": 1.04
   },
   "runs": [
@@ -7775,6 +7775,11 @@
             "passed": 3,
             "runs": 3,
             "usd": 0.36
+          },
+          "current": {
+            "passed": 3,
+            "runs": 3,
+            "usd": 0.39
           }
         }
       }
@@ -7904,6 +7909,11 @@
             "passed": 0,
             "runs": 3,
             "usd": 0.28
+          },
+          "current": {
+            "passed": 1,
+            "runs": 3,
+            "usd": 0.38
           }
         },
         "ui-craft-growing-collection": {
