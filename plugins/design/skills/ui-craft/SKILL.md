@@ -26,4 +26,4 @@ WCAG 2.2 AA is the floor: every task works by keyboard, touch and screen reader,
 
 ## Report
 
-After a build: assumptions, tokens added, what you left out on purpose. After a critique: findings as Blocker, Major or Minor, each with a fix. The user's choices, such as a visible change of look, end it as `### Open questions`: numbered, recommended option first, a pro and a con each. With no user to answer, take the recommended option and note `Assumed: <choice> (<why>)`.
+After a build: assumptions, tokens added, what you left out on purpose. After a critique: findings as Blocker, Major or Minor, each with a fix. The user's choices, such as a visible change of look, end it as `### Open questions`: numbered, recommended option first, a pro and a con each. A calling skill gets them back open. With neither a caller nor a user to answer, take the recommended option and note `Assumed: <choice> (<why>)`.

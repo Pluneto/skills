@@ -18,6 +18,7 @@ import argparse
 import fcntl
 import hashlib
 import json
+import os
 import random
 import re
 import shutil
@@ -35,6 +36,7 @@ import bench
 
 GOALS = ROOT / "evals" / "goals"
 SETS = ROOT / "evals" / "sets.json"
+RESULTS = ROOT / "evals" / "results.json"
 CACHE = Path.home() / ".cache" / "pluneto-plan-test"
 CURRENT = "1db0555858cc10ba6368f7be6fcb4d50b7f98360"
 LIMIT = 450.0
@@ -142,7 +144,10 @@ def hidden_share(hidden):
 
 
 def scored(goal, project):
-    return {**hidden_score(goal, project), **expected_totals(goal)}
+    hidden = hidden_score(goal, project)
+    if hidden.get("error"):
+        hidden = hidden_score(goal, project)
+    return {**hidden, **expected_totals(goal)}
 
 
 def says(hidden):
@@ -231,10 +236,12 @@ def cut_off(stream):
     return killed
 
 
-def contamination(start, arm):
-    plugins = [p["name"] for p in start.get("plugins", []) if p.get("path") != "builtin"]
+def contamination(start, arm, plugin):
+    plugins = [p["name"] if p.get("path") == str(plugin) else f"{p['name']} from {p.get('path')}"
+               for p in start.get("plugins", []) if p.get("path") != "builtin"]
     wanted = [] if arm == "none" else ["workflow"]
-    own = {p.name for p in (Path.home() / ".claude" / "skills").glob("*")}
+    home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    own = {p.name for p in (home / "skills").glob("*")}
     foreign = [s for s in start.get("skills", []) if s in own or ":" in s and s.split(":")[0] not in wanted]
     return ([] if start else ["no start message"]) + sorted(set(plugins) ^ set(wanted)) + foreign
 
@@ -249,7 +256,7 @@ def stage(args, arm, plugin, work, name, prompt):
         raise bench.Paused(f"usage limit: {reply.text[:200]}")
     if reply.uses_credits:
         raise bench.Paused("a run started using paid usage credits")
-    foreign = contamination(reply.start, arm)
+    foreign = contamination(reply.start, arm, plugin)
     if foreign:
         raise bench.Problem(f"{arm} run was contaminated by {foreign}")
     agents, helper = helper_tokens(reply.events)
@@ -268,7 +275,7 @@ def run_goal(args, book, arm, goal):
     plugin = frozen_plugin(arm)
     reserve = 2 * STAGE_CAP
     book.reserve(reserve)
-    work = CACHE / "runs" / Path(args.out).stem / args.tag / f"{arm}-{goal}"
+    work = CACHE / "runs" / book_name(args.out) / args.tag / f"{arm}-{goal}"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
     row = {"goal": goal, "arm": arm, "tag": args.tag, "model": args.model, "effort": args.effort,
@@ -317,6 +324,11 @@ def paid(stream):
     return usd if usd is not None else STAGE_CAP
 
 
+def book_name(out):
+    path = Path(out).resolve()
+    return path.stem if path == RESULTS else f"{path.stem}-{hashlib.sha256(str(path).encode()).hexdigest()[:8]}"
+
+
 def wanted_goals(args):
     goals = args.goal.split(",") if args.goal else (bench.read_json(SETS) or {})[args.set]
     if unknown := [g for g in goals if not (GOALS / g).is_dir()]:
@@ -329,13 +341,12 @@ def command_run(args, book):
     pairs = [(a, g) for g in goals for a in args.arms.split(",")]
     todo = [(a, g) for a, g in pairs if not row_of(book, args.tag, a, g)]
     print(f"{len(todo)} of {len(pairs)} runs to do", flush=True)
-    for arm in args.arms.split(","):
-        plugin = frozen_plugin(arm)
-        setup = {"model": args.model, "effort": args.effort, "plugin": plugin.parent.name if plugin else None}
-        for row in book.find(arm=arm, tag=args.tag):
-            if not row.get("void") and any(row[k] != v for k, v in setup.items()):
-                sys.exit(f"plan-test: --tag {args.tag} already holds {arm} runs with "
-                         f"{', '.join(str(row[k]) for k in setup)}; pass another --tag")
+    plugins = {arm: plugin.parent.name if (plugin := frozen_plugin(arm)) else None for arm in args.arms.split(",")}
+    for row in book.find(tag=args.tag):
+        setup = (args.model, args.effort, plugins.get(row["arm"], row["plugin"]))
+        if not row.get("void") and (row["model"], row["effort"], row["plugin"]) != setup:
+            sys.exit(f"plan-test: --tag {args.tag} already holds {row['arm']} runs with "
+                     f"{row['model']}, {row['effort']}, {row['plugin']}; pass another --tag")
     failures = []
 
     def one(pair):
@@ -354,7 +365,7 @@ def command_run(args, book):
 def command_score(args, book):
     goals = wanted_goals(args)
     rows = [row for g in goals for a in args.arms.split(",") if (row := row_of(book, args.tag, a, g))]
-    root = CACHE / "runs" / Path(args.out).stem / args.tag
+    root = CACHE / "runs" / book_name(args.out) / args.tag
     with ThreadPoolExecutor(min(args.jobs, 4)) as pool:
         for row, hidden in zip(rows, pool.map(lambda r: scored(r["goal"], root / f"{r['arm']}-{r['goal']}" / "project"), rows)):
             row["hidden"] = hidden
@@ -417,7 +428,7 @@ def judge_goal(args, book, model, goal, arms, folders):
 
 def command_judge(args, book):
     arms, model = args.arms.split(","), codex_model()
-    root = CACHE / "runs" / Path(args.out).stem / args.tag
+    root = CACHE / "runs" / book_name(args.out) / args.tag
     goals = wanted_goals(args)
     todo = [g for g in goals if all(row_of(book, args.tag, a, g) for a in arms)
             and not judged_scores(args, book, g)]
@@ -479,10 +490,11 @@ def command_report(args, book):
     for name, value in lines.items():
         print(f"| {name} | " + " | ".join(value(a) for a in arms) + " |")
     print()
-    versions = {rows[a][g]["version"] for a in arms for g in goals}
+    setups = {(r["model"], r["effort"], r["version"]) for a in arms for g in goals for r in [rows[a][g]]}
     blind = [f"{a} {g}" for a in arms for g in goals if not rows[a][g].get("build", {}).get("read_plan")]
     gaps_in = ([f"{len(judged)} of {len(wanted)} goals run and judged for every version"] if len(judged) < len(wanted) else [])
-    gaps_in += [f"several Claude Code versions: {', '.join(sorted(versions))}"] if len(versions) > 1 else []
+    gaps_in += [f"runs with different setups: {sorted(setups)}"] if len(setups) > 1 else []
+    gaps_in += ["--goal picks goals by hand"] if args.goal else []
     gaps_in += [f"builds that never read their plan: {', '.join(blind)}"] if blind else []
     pairs = [(a, "none") for a in arms if a != "none" and "none" in arms]
     pairs += [(a, "current") for a in arms if a not in ("none", "current") and "current" in arms]
@@ -528,13 +540,13 @@ def main():
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--model", default="claude-opus-5-6")
     ap.add_argument("--effort", default="medium")
-    ap.add_argument("--out", default=str(ROOT / "evals" / "results.json"))
+    ap.add_argument("--out", default=str(RESULTS))
     args = ap.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True)
     if unknown := set(args.arms.split(",")) - {"none", "current", "new", "retry"}:
         ap.error(f"unknown arm: {', '.join(sorted(unknown))}")
     if args.command in ("run", "score", "judge"):
-        lock = open(CACHE / f"{Path(args.out).stem}.lock", "w")
+        lock = open(CACHE / f"{book_name(args.out)}.lock", "w")
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:

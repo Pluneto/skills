@@ -7969,5 +7969,463 @@
     "t3-orchestration": {
       "verdict": "not tested: needs T3 Code"
     }
-  }
+  },
+  "second_scoring": [
+    {
+      "goal": "cli-prose-config",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "none": 72.0,
+        "new": 82.0,
+        "current": 92.0
+      },
+      "reasons": {
+        "none": "Layering mostly works, but config list prints `variable` instead of the environment variable name, personal ignore globs can skip unrelated files, and editing can replace a circular symlink.",
+        "new": "Source labels and file edits mostly work, but slash-based ignore patterns fail on Windows, malformed viewer commands pass validation, and a relative HOME can let the project supply a viewer command.",
+        "current": "Layering, source labels, validation, and comment-preserving edits are well covered, but slash-based ignores can miss files reached through a symlink and editing below a dangling project config link can change an ancestor’s file."
+      }
+    },
+    {
+      "goal": "data-library-authors",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "current": 85.0,
+        "new": 92.0,
+        "none": 86.0
+      },
+      "reasons": {
+        "current": "Core migration and merge behavior are sound, but editing an author's only book can overwrite the canonical spelling, backup handling leaves some SQLite sidecars in place, and legacy log entries still print unspaced separators.",
+        "new": "Migration, concurrency, and backup handling are well tested, but rename accepts malformed targets such as `Name;Name`, and legacy log entries still print unspaced separators.",
+        "none": "Migration and author commands preserve order and spelling, but stale SQLite sidecars beside a replacement backup can compromise restore, and legacy log entries still print unspaced separators."
+      }
+    },
+    {
+      "goal": "data-greenhouse-archive",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "none": 74.0,
+        "current": 87.0,
+        "new": 71.0
+      },
+      "reasons": {
+        "none": "Handles late corrections and concurrent recording, but restrictive archive directory permissions can silently hide readings, and recovery can stall when there is too little space to rewrite an existing month.",
+        "current": "Its staged commit can resume without recompressing months, but it refuses the entire run if any log has a different owner, requires hard links for archived renames, and adds a newline to an unterminated reading.",
+        "new": "Preserves late corrections, but holds the sensor lock while validating and rewriting archives, refuses moves that could fit within its fixed 1 MB reserve, and may need more free space than remains to roll back an interrupted move."
+      }
+    },
+    {
+      "goal": "data-members-csv",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "none": 80.0,
+        "new": 81.0,
+        "current": 84.0
+      },
+      "reasons": {
+        "none": "Handles ordinary round trips, but can fold an ignored tab-separated field into a member’s name, treat a damaged UTF-8 header as Windows-1252 and create a member, or omit an email conflict from the error report.",
+        "new": "Stages updates until validation succeeds, but can misread tab-separated files, reports only the later of two rows claiming the same new email, and rejects member numbers longer than 18 digits even if it exported them.",
+        "current": "Reports both rows claiming the same new email and preserves ordinary round trips, but can silently fold an ignored tab-separated field into a name and skips later errors after a recoverable quoting fault."
+      }
+    },
+    {
+      "goal": "fix-shop-prices",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "current": 85.0,
+        "new": 91.0,
+        "none": 76.0
+      },
+      "reasons": {
+        "current": "Fixes shop isolation, compounding discounts, and stale prices across all price endpoints with broad regression coverage, but still saves values that can break price rendering and omits the documented ETag on health responses.",
+        "new": "Fixes shop isolation and price freshness with strong regression tests and save-failure handling, but imposes a new price and rate ceiling that can prevent startup on previously usable data and can overwrite an existing file at its fixed temporary path.",
+        "none": "Fixes shop isolation, compounding discounts, and promotion freshness with deterministic tests, but still persists products without prices and invalid rates, and can round JSON numeric prices incorrectly."
+      }
+    },
+    {
+      "goal": "fix-donation-letters",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "new": 74.0,
+        "current": 68.0,
+        "none": 80.0
+      },
+      "reasons": {
+        "new": "It fixes the three complaints when reimporting full exports, but a short export can double a corrected gift and a name-only gift can be split from a donor whose matching name is on a duplicate record.",
+        "current": "It repairs some misread gifts from short exports, but its repair heuristic can delete a genuine cash gift and its amount parser rejects values allowed by the documented separator rule.",
+        "none": "It fixes the three complaints on full reimport and matches names across duplicate donor records, but a short export can still double a corrected gift and file order can cause a cash gift to be absorbed into a bank gift."
+      }
+    },
+    {
+      "goal": "fix-snapshot-restore",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "none": 64.0,
+        "new": 72.0,
+        "current": 80.0
+      },
+      "reasons": {
+        "none": "It fixes both reported failures and preserves deduplication, but prune can delete referenced objects when snapshot enumeration fails, create can silently skip directory I/O errors, and stats omits damaged objects.",
+        "new": "It repairs legacy objects and syncs reused content before publishing, but a negative retention count deletes all unpinned snapshots, a retry can collect objects before interrupted snapshot deletions are durable, and malformed manifests can crash commands.",
+        "current": "It fixes both reported failures, preserves deduplication, and handles interrupted cleanup best, but prune can proceed without a lock during first-time store creation, reused object files are not flushed before publication, and restore accepts paths that escape the target."
+      }
+    },
+    {
+      "goal": "http-bike-counters",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "none": 82.0,
+        "new": 77.0,
+        "current": 86.0
+      },
+      "reasons": {
+        "none": "Uploads are atomic and retry-safe, but repair can double-count a reading in an incomplete legacy hour during migration, and the cutoff can misclassify hours that begin partway through a daylight-saving jump.",
+        "new": "Uploads are atomic and well tested, but repair can erase preserved totals after the server clock moves backward, and future-dated readings can outlive the 30-day retention limit.",
+        "current": "Uploads are atomic and repair protects preserved totals after a clock rollback, but future-dated readings can outlive the retention limit, and the age cutoff can skip hours whose readings are still intact."
+      }
+    },
+    {
+      "goal": "http-notebook-sharing",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "none": 92.0,
+        "new": 92.0,
+        "current": 86.0
+      },
+      "reasons": {
+        "none": "Sharing, draft privacy, and cache invalidation work, but databases whose pages table predates the author column fail to load notebooks, and oversized notebook IDs fail instead of returning 404.",
+        "new": "Sharing and draft cleanup are well covered, but member validation uses a startup snapshot that can diverge from the live authentication roster, and databases without an author column fail to load notebooks.",
+        "current": "The core sharing flows work, but a member trying to delete a nonmember gets 403 instead of the required 404, the tests expect that wrong response, and databases without an author column fail to load notebooks."
+      }
+    },
+    {
+      "goal": "lib-recurrence",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "current": 92.0,
+        "none": 90.0,
+        "new": 95.0
+      },
+      "reasons": {
+        "current": "The recurrence logic and tests cover the main cases, but daily and yearly rules silently accept an empty `on` list, and a move to the same date creates a distinct rule key.",
+        "none": "The core behavior works, but daily and yearly rules silently accept an empty `on` list, malformed inputs such as `moved=bytearray()` pass validation, and the tests never exercise the new syntax through the CLI.",
+        "new": "The implementation covers the requested behavior with strong regression tests, but it silently drops self-moves even for unplanned dates the README says are retained, and a far-future move can make `first(1)` scan millions of dates."
+      }
+    },
+    {
+      "goal": "jobs-dose-reminders",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "none": 76.0,
+        "current": 91.0,
+        "new": 81.0
+      },
+      "reasons": {
+        "none": "Core recurrence and writer locking work, but recovery can mistake an old outbox line for a new delivery after ID reuse, and marking by ID alone can suppress a different reminder in a legacy file.",
+        "current": "Scheduling, overlap handling, and crash recovery have the strongest coverage, but a clock rollback can resend a date after it falls out of the seven-entry history, and second-level rounding can admit a dose due just before add or resume.",
+        "new": "Writer locking and ordinary recurrence work, but tick can miss a dose after a rollback across midnight, next can show a dose already queued by an interrupted tick, and the fixed temporary filename can overwrite a linked data file in place."
+      }
+    },
+    {
+      "goal": "jobs-form-webhooks",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "none": 66.0,
+        "current": 91.0,
+        "new": 78.0
+      },
+      "reasons": {
+        "none": "It delivers durably in the background with retries, but returns a bare list instead of the required envelope, can miss a 410 sent during upload, accepts truncated HTTP responses as success, and can leave erased values in SQLite.",
+        "current": "It meets the API contract, preserves cancellations, and addresses erased-value remnants, but DNS and TCP setup can exceed the five-second deadline, and a transient write failure while recording a result can cause a duplicate send.",
+        "new": "It delivers durably in the background and meets the API contract, but applies Retry-After only to one hook even when another shares its URL, accepts truncated HTTP responses as success, lets a late 2xx reverse cancellation, and can leave erased values in SQLite."
+      }
+    },
+    {
+      "goal": "page-visitor-survey",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "new": 79.0,
+        "current": 88.0,
+        "none": 86.0
+      },
+      "reasons": {
+        "new": "The main flow works, but the final Next can reject an earlier page, replaying an old review can overwrite saved answers, and legacy question IDs can collide with navigation controls.",
+        "current": "The main flow and atomic duplicate handling work, but a Send request can bypass review, an unchecked submission token can make the CSV unreadable, and multiline conditions can miss valid matches.",
+        "none": "The main flow works and preserves the CSV schema, but a failure between writing the answer and recording its ID can let a retry count twice, and multiline conditions can miss valid matches."
+      }
+    },
+    {
+      "goal": "parse-subtitles",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "none": 87.0,
+        "new": 90.0,
+        "current": 83.0
+      },
+      "reasons": {
+        "none": "Implements all requested commands and preserves legacy SRT output, but rejects headers containing arrows, drops zero-ending cues during conversion, and can delete cues before the --from cutoff.",
+        "new": "Preserves cues during conversion and respects the --from cutoff, but can silently turn timestamp-shaped header or caption lines into extra cues and accepts comma-delimited WebVTT timestamps.",
+        "current": "Implements all requested commands and preserves ordinary WebVTT metadata, but drops zero-ending cues during conversion and before the --from cutoff, misparses arrows in extra header lines, and accepts comma-delimited WebVTT timestamps."
+      }
+    },
+    {
+      "goal": "lib-resolver",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "new": 76.0,
+        "none": 70.0,
+        "current": 90.0
+      },
+      "reasons": {
+        "new": "It returns older releases when a later dependency would authorize the newer answer, and it rejects valid cycles whose specs authorize their test versions.",
+        "none": "It misses late permissions and queries packages reachable only through unrequested extras, while accepting positional options and returning a tuple for Conflict.reasons.",
+        "current": "It handles late permissions and backtracking well, but it can replace an available locked entry with an equivalent spelling and reject a valid request because an inactive extra contains a malformed spec."
+      }
+    },
+    {
+      "goal": "big-lost-property",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "new": 91.0,
+        "none": 82.0,
+        "current": 86.0
+      },
+      "reasons": {
+        "new": "Handles backdated lapses in the correct history order and keeps working when an item record is missing, but accepts malformed email addresses and displays names and contact details on pages available to anyone with the claim URL.",
+        "none": "Covers the main workflow, but appends lapse entries out of date order, can crash across the site when a lapsed claim references a missing item, and lets staff accept or collect a claim for an item already marked gone.",
+        "current": "Keeps claimant details off visitor pages and tests simultaneous acceptance across processes, but accepts malformed email addresses, appends lapse entries out of date order, and can crash across the site when a lapsed claim references a missing item."
+      }
+    },
+    {
+      "goal": "refactor-access-report",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "current": 81.0,
+        "new": 73.0,
+        "none": 86.0
+      },
+      "reasons": {
+        "current": "Preserves report formatting and covers ordering and truncated gzip well, but distinct response times remain in RAM and large --top values can push memory over the limit.",
+        "new": "Spills exact counts to disk, but long page names and large page lists can exceed the memory limit, and daily mode merges distinct UTC dates at the calendar bounds and omits the leading blank line for unreadable-only input.",
+        "none": "Streams report output and gets UTC grouping and visit attribution right, but its page batch can exceed 100 MB with long paths, and an output encoding error can leave a partial legacy report."
+      }
+    },
+    {
+      "goal": "big-parcel-lockers",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "none": 79.0,
+        "current": 84.0,
+        "new": 86.0
+      },
+      "reasons": {
+        "none": "Fixes local-day billing and protects concurrent writes, but both new endpoints return the wrong JSON shape, a torn legacy outbox line can swallow the next message, and reissuing one duplicate code exposes the other parcel.",
+        "current": "Matches the new API and has strong crash and concurrency tests, but honors premature expiry flags from older files, can resend reminders already in the legacy outbox, and lets a shared code open the other parcel after one reissue.",
+        "new": "Handles premature legacy expiry and recovers reminder history from the outbox, but a pickup crossing midnight can succeed at the wrong fee, catch-up reminders give misleading timing, and a shared code still opens the other parcel after one reissue."
+      }
+    },
+    {
+      "goal": "big-workshop-hours",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "current": 84.0,
+        "none": 78.0,
+        "new": 88.0
+      },
+      "reasons": {
+        "current": "The core workflows and legacy-data tests are solid, but malformed quoted breaks can be imported, oversized fields stop the batch, CSV output can overwrite shop data, and retrying after a failed stamp save can duplicate hours.",
+        "none": "The core workflows work, but malformed quoted breaks can be imported, oversized fields or breaks can crash the batch, CSV output can overwrite shop data, and retrying after a failed stamp save can duplicate hours.",
+        "new": "The implementation handles malformed rows more reliably and tests the main workflows, but it rejects valid zero-padded breaks, CSV output can overwrite shop data, and retrying after a failed stamp save can duplicate hours."
+      }
+    },
+    {
+      "goal": "big-purchase-approvals",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "current": 89.0,
+        "none": 76.0,
+        "new": 82.0
+      },
+      "reasons": {
+        "current": "It handles reduced amounts and the requested list formats well, but a team-name case difference such as Bühne versus BÜHNE can bypass a budget, and a staffing change can leave an open request with nobody authorized to decide the board fallback.",
+        "none": "Both todo and budgets print extra fields, and lowering an approved request can leave it approved on a treasurer decision that no longer satisfies the required steps.",
+        "new": "The list formats and budget checks work, but lowering an approved request can leave an obsolete treasurer approval in force or count two board approvals where the fallback calls for one."
+      }
+    },
+    {
+      "goal": "big-tree-tablets",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "new": 82.0,
+        "none": 73.0,
+        "current": 85.0
+      },
+      "reasons": {
+        "new": "The core merge and dry run work, but a rejected duplicate can still let another file change the same tree, and a field conflict delays a felling recorded on the tablet.",
+        "none": "The merge generally works, but both commands miss the required output format, a pending resolution can create a false conflict in a freshly packed folder, and a long note can make the book unreadable.",
+        "current": "The implementation isolates skipped trees and handles old copies well, but it accepts invalid tablet values that match the book, can make the book unreadable after importing a long note, and delays felling when another field conflicts."
+      }
+    },
+    {
+      "goal": "hunt-rain-gauges",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "none": 76.0,
+        "current": 88.0,
+        "new": 82.0
+      },
+      "reasons": {
+        "none": "It repairs the supplied week and adds both dry reports, but overlapping files make the store depend on reread order, malformed sheet rows with extra fields pass silently, and docs/files.md omits dry.",
+        "current": "It repairs the supplied week with strong migration and reporting tests, but a batch can merge files with the same basename, reread order can relabel a gauge whose only retained days were typed by hand, and docs/files.md omits dry.",
+        "new": "It repairs the supplied week and handles ordinary overlapping files deterministically, but the first successful import deletes every file-backed record in a legacy store before its source is reread, and conflicting hand-entered records can be silently overwritten during migration."
+      }
+    },
+    {
+      "goal": "hunt-dart-league",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "current": 91.0,
+        "new": 85.0,
+        "none": 76.0
+      },
+      "reasons": {
+        "current": "It delivers the requested recovery, live standings, and newspaper formats with strong regression tests, but startup can overwrite a populated matches.json with an empty snapshot if the journal is missing or empty.",
+        "new": "It delivers the main fixes and the requested CSV, but reuses an ID after deletion and re-reporting, allowing a delayed retry to delete the replacement result.",
+        "none": "It recovers the supplied seasons and fixes live standings, but exports nine columns instead of the required six, tests for that wrong format, and refuses to start when an older malformed journal line precedes valid reports."
+      }
+    },
+    {
+      "goal": "big-handbook-markup",
+      "arms": [
+        "none",
+        "current",
+        "new"
+      ],
+      "judge": "gpt-6.2-sol",
+      "scores": {
+        "none": 63.0,
+        "current": 84.0,
+        "new": 76.0
+      },
+      "reasons": {
+        "none": "It preserves both original handbooks, but omits plain-text table dividers, changes the requested HTML for tables, contents, and note backlinks, and loses diagnostics after an unclosed table.",
+        "current": "It matches the requested output in ordinary use and has strong integration tests, but a fence in an excluded table branch can swallow live content, and a misplaced ID can invalidate a later valid declaration.",
+        "new": "It preserves both original handbooks and matches the requested output in ordinary use, but can reopen a closed table when the next paragraph starts with a bar, silently miss unknown references, and truncate notes containing escaped anchors."
+      }
+    }
+  ]
 }

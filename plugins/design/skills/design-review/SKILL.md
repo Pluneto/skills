@@ -38,7 +38,7 @@ In this order, skipping what doesn't apply:
    - **<Option>**: pro <one line>; con <one line>.
 ```
 
-Never put these to the user yourself: a calling skill settles them, sometimes unattended. With no user to answer, take the recommended option and note `Assumed: <choice> (<why>)`. Called by the user, pass them to **interview**, then finish with the answers; without interview, end on them.
+Never put these to the user yourself: a calling skill gets them back open and settles them by its own rules. With neither a caller nor a user to answer, take the recommended option and note `Assumed: <choice> (<why>)`. Called by the user, pass them to **interview**, then finish with the answers; without interview, end on them.
 
 ## Who it is for
 
